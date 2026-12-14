@@ -37,6 +37,7 @@ a{color:var(--teal);text-decoration:none;font-weight:600}a:hover{text-decoration
 #top .search{flex:1;max-width:520px;position:relative}
 #top .search input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:8px;background:#f9fafb}
 #top .search:before{content:"🔍";position:absolute;left:10px;top:8px;font-size:13px;opacity:.6}
+#top #btnout{margin-left:10px;flex:none}
 #top .who{margin-left:auto;color:var(--muted);font-size:12px;text-align:right;line-height:1.3}
 #saved{font-size:12px;color:var(--grn);white-space:nowrap}
 #main{flex:1;overflow:auto;padding:20px 24px 60px}
@@ -190,13 +191,13 @@ body.hid #root,body.hid #modal{filter:blur(24px)}
   <aside id="side">
     <div class="brand">Salud Ocupacional<small id="instname"></small></div>
     <nav id="nav"></nav>
-    <div class="foot"><a href="#" onclick="lockNow();return false" title="Bloquear (cerrar sesión)">🔒<span class="lbl"> Bloquear</span></a><span class="lbl" id="ver"> · v2.4</span></div>
+    <div class="foot"><a href="#" onclick="logout();return false" title="Cerrar sesión">🚪<span class="lbl"> Cerrar sesión</span></a><span class="lbl" id="ver"> · v2.4.1</span></div>
   </aside>
   <div id="mainwrap">
     <div id="top">
       <div class="search"><input id="gsearch" list="dl-workers" placeholder="Buscar trabajador por cédula o nombre…" onkeydown="if(event.key==='Enter')globalSearch()" onchange="globalSearch()" autocomplete="off"></div>
       <span id="saved"></span><span id="netst"></span>
-      <span class="who" id="who"></span>
+      <span class="who" id="who"></span><button class="btn sm" id="btnout" onclick="logout()" title="Cerrar sesión (los datos quedan guardados y cifrados)">🚪 Salir</button>
     </div>
     <main id="main"></main>
   </div>
@@ -215,7 +216,7 @@ body.hid #root,body.hid #modal{filter:blur(24px)}
    Datos cifrados (AES-GCM 256). Una clave de datos aleatoria, envuelta con la
    contraseña de cada usuario (PBKDF2-SHA256, 250.000 iteraciones).
    ========================================================================= */
-const VERSION = '2.4';
+const VERSION = '2.4.1';
 
 // ---------- utilidades ----------
 const $ = s => document.querySelector(s);
@@ -928,6 +929,7 @@ function workerFields(isEdit) {
     { k: 'sexo', l: 'Sexo', t: 'select', opts: ['Hombre', 'Mujer'] }, { k: 'fnac', l: 'Fecha de nacimiento', t: 'date' }, { k: 'sangre', l: 'Tipo de sangre', t: 'select', opts: SANGRE }, { k: 'estado', l: 'Estado', t: 'select', opts: ['Activo', 'Inactivo'], noblank: true },
     { k: 'cargo', l: 'Cargo', list: 'dl-cargos', span: 2 }, { k: 'area', l: 'Área', list: 'dl-areas' }, { k: 'agencia', l: 'Agencia / sede', t: 'select', opts: () => DB.settings.agencias },
     { k: 'fingreso', l: 'Fecha de ingreso', t: 'date' }, { k: 'fechaSalida', l: 'Fecha de salida (si se retiró)', t: 'date' }, { k: 'telefono', l: 'Teléfono' }, { k: 'discapacidad', l: 'Discapacidad', t: 'select', opts: ['No', 'Sí'] },
+    { k: 'jefe', l: 'Jefe inmediato / supervisor', span: 2 }, { k: 'jefeCorreo', l: 'Correo del jefe inmediato', span: 2, ph: 'para avisos de ausencia' },
     { k: 'contacto', l: 'Contacto de emergencia (nombre y teléfono)', span: 2 }, { k: 'alergias', l: 'Alergias', span: 1, ph: 'Ninguna conocida' }, { k: 'discPct', l: '% discapacidad', t: 'number' },
     { k: 'antecedentes', l: 'Antecedentes personales / enfermedades crónicas', t: 'textarea', span: 4 }];
 }
@@ -976,7 +978,7 @@ function anyDate(v) {
   if (/^\d{5}(\.\d+)?$/.test(v)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
   return '';
 }
-const IMPCOLS = [['ced', /c[eé]dula|identificaci|^c\.?i\.?$|documento/i], ['apellidos', /^apellidos?$/i], ['nombres', /^nombres?$/i], ['nombre', /nombre|apellido|empleado|colaborador|trabajador/i], ['sexo', /sexo|g[eé]nero/i], ['fnac', /nacimiento|f\.? ?nac/i], ['cargo', /cargo|puesto/i], ['area', /[aá]rea|departamento|unidad/i], ['agencia', /agencia|sucursal|oficina|sede/i], ['fechaSalida', /salida|cese|desvinculaci|fecha.*(baja|retiro)/i], ['fingreso', /ingreso|contrataci/i], ['estado', /^estado|situaci/i], ['sangre', /sangre|grupo/i], ['telefono', /tel[eé]fono|celular|m[oó]vil/i], ['alergias', /alergi/i]];
+const IMPCOLS = [['ced', /c[eé]dula|identificaci|^c\.?i\.?$|documento/i], ['jefeCorreo', /(correo|e-?mail|mail).*(jefe|supervis)/i], ['jefe', /jefe|supervis/i], ['apellidos', /^apellidos?$/i], ['nombres', /^nombres?$/i], ['nombre', /nombre|apellido|empleado|colaborador|trabajador/i], ['sexo', /sexo|g[eé]nero/i], ['fnac', /nacimiento|f\.? ?nac/i], ['cargo', /cargo|puesto/i], ['area', /[aá]rea|departamento|unidad/i], ['agencia', /agencia|sucursal|oficina|sede/i], ['fechaSalida', /salida|cese|desvinculaci|fecha.*(baja|retiro)/i], ['fingreso', /ingreso|contrataci/i], ['estado', /^estado|situaci/i], ['sangre', /sangre|grupo/i], ['telefono', /tel[eé]fono|celular|m[oó]vil/i], ['alergias', /alergi/i]];
 let IMPROWS = null, IMPSRC = null, IMPNAME = '', IMPDIFF = null;
 function formImport(sync) {
   IMPSRC = null; IMPNAME = ''; IMPROWS = null; IMPDIFF = null;
@@ -1065,7 +1067,7 @@ function previewImport() {
     const nombre = (map.apellidos != null || map.nombres != null) ? [g(r, 'apellidos'), g(r, 'nombres')].filter(Boolean).join(' ') || g(r, 'nombre') : g(r, 'nombre');
     if (c.length !== 10 || !nombre) { bad.push(r.join(' ')); continue; }
     const sx = g(r, 'sexo').toLowerCase(); const fs = anyDate(g(r, 'fechaSalida'));
-    recs.push({ ced: c, nombre: nombre.replace(/\s+/g, ' '), sexo: /^mujer|^f/.test(sx) ? 'Mujer' : /^hombre|^m|^h/.test(sx) ? 'Hombre' : '', fnac: anyDate(g(r, 'fnac')), cargo: g(r, 'cargo'), area: g(r, 'area'), agencia: g(r, 'agencia'), fingreso: anyDate(g(r, 'fingreso')), fechaSalida: fs, sangre: g(r, 'sangre').toUpperCase().replace(/\s/g, ''), telefono: g(r, 'telefono'), alergias: g(r, 'alergias'), _baja: !!fs || /inactiv|retir|cesa|desvinc|baja|renunc|liquid/i.test(g(r, 'estado')) });
+    recs.push({ ced: c, nombre: nombre.replace(/\s+/g, ' '), sexo: /^mujer|^f/.test(sx) ? 'Mujer' : /^hombre|^m|^h/.test(sx) ? 'Hombre' : '', fnac: anyDate(g(r, 'fnac')), cargo: g(r, 'cargo'), area: g(r, 'area'), agencia: g(r, 'agencia'), fingreso: anyDate(g(r, 'fingreso')), fechaSalida: fs, sangre: g(r, 'sangre').toUpperCase().replace(/\s/g, ''), telefono: g(r, 'telefono'), jefe: g(r, 'jefe'), jefeCorreo: g(r, 'jefeCorreo').toLowerCase(), alergias: g(r, 'alergias'), _baja: !!fs || /inactiv|retir|cesa|desvinc|baja|renunc|liquid/i.test(g(r, 'estado')) });
   }
   const sync = $('#impsync').checked; const seen = new Set(recs.map(x => x.ced));
   const cambios = [], reing = [];
@@ -1161,9 +1163,9 @@ VIEWS.ficha = (ced) => {
     <h1>${esc(w.nombre)} ${w.estado === 'Inactivo' ? '<span class="b">INACTIVO</span>' : ''}</h1>
     <div class="muted">C.I. ${esc(w.ced)} · ${w.fnac ? age(w.fnac) + ' años' : 'edad no registrada'} · ${esc(w.sexo || '')} · ${esc(w.cargo || '')} · ${esc(w.agencia || '')}</div>
     ${hasAlg(w) ? `<div class="alert red" style="margin:10px 0 0">⚠️ <b>ALERGIAS:</b> ${esc(w.alergias)}</div>` : ''}
-    <div class="facts"><div><span>Tipo de sangre</span>${esc(w.sangre || '—')}</div><div><span>Área</span>${esc(w.area || '—')}</div><div><span>Fecha de ingreso</span>${fd(w.fingreso) || '—'}</div><div><span>Teléfono</span>${esc(w.telefono || '—')}</div><div><span>Contacto de emergencia</span>${esc(w.contacto || '—')}</div><div><span>Discapacidad</span>${esc(w.discapacidad || '—')}${w.discPct ? ' (' + esc(w.discPct) + '%)' : ''}</div><div><span>Evaluación periódica</span>${ei.prox ? fd(ei.prox) + ' ' : ''}${badge(ei.st)}</div><div><span>Días de reposo ${today().slice(0, 4)}</span>${diasRep}</div></div>
+    <div class="facts"><div><span>Tipo de sangre</span>${esc(w.sangre || '—')}</div><div><span>Área</span>${esc(w.area || '—')}</div><div><span>Fecha de ingreso</span>${fd(w.fingreso) || '—'}</div><div><span>Teléfono</span>${esc(w.telefono || '—')}</div><div><span>Contacto de emergencia</span>${esc(w.contacto || '—')}</div><div><span>Jefe inmediato</span>${esc(w.jefe || '—')}${w.jefeCorreo ? `<br><span class="small muted" style="display:inline">${esc(w.jefeCorreo)}</span>` : ''}</div><div><span>Discapacidad</span>${esc(w.discapacidad || '—')}${w.discPct ? ' (' + esc(w.discPct) + '%)' : ''}</div><div><span>Evaluación periódica</span>${ei.prox ? fd(ei.prox) + ' ' : ''}${badge(ei.st)}</div><div><span>Días de reposo ${today().slice(0, 4)}</span>${diasRep}</div></div>
    </div></div>
-   <div class="toolbar" style="margin:14px 0 0"><button class="btn primary" onclick='formAtencion({ced:${J(ced)}})'>+ Nueva atención</button><button class="btn" onclick='formExamen({ced:${J(ced)}})'>🩺 Evaluación ocupacional</button><button class="btn" onclick='formCita({ced:${J(ced)}})'>📅 Agendar</button><button class="btn" onclick='formSeg({ced:${J(ced)}})'>📌 Seguimiento</button><button class="btn" onclick='formOrden({ced:${J(ced)}})'>🧪 Orden de exámenes</button><button class="btn" onclick='formDeriv({ced:${J(ced)}})'>↗ Derivar</button><button class="btn" onclick='formAdjunto({ced:${J(ced)}})'>📎 Adjuntar</button><button class="btn" onclick='formAcc({ced:${J(ced)}})'>⚠️ Accidente / EP</button><button class="btn" onclick='formAus({ced:${J(ced)},externo:true})' title="Certificado de reposo externo (IESS, particular)">📝 Cert. externo</button><span class="sp"></span><button class="btn" onclick='formHistoria(${J(ced)})' title="Historia clínica completa">🖨️ Historia</button><button class="btn" onclick='formWorker(${J(ced)})'>✏️ Datos</button></div></div>
+   <div class="toolbar" style="margin:14px 0 0"><button class="btn primary" onclick='formAtencion({ced:${J(ced)}})'>+ Nueva atención</button><button class="btn" onclick='formExamen({ced:${J(ced)}})'>🩺 Evaluación ocupacional</button><button class="btn" onclick='formCita({ced:${J(ced)}})'>📅 Agendar</button><button class="btn" onclick='formSeg({ced:${J(ced)}})'>📌 Seguimiento</button><button class="btn" onclick='formOrden({ced:${J(ced)}})'>🧪 Orden de exámenes</button><button class="btn" onclick='formDeriv({ced:${J(ced)}})'>↗ Derivar</button><button class="btn" onclick='formAdjunto({ced:${J(ced)}})'>📎 Adjuntar</button><button class="btn" onclick='formAcc({ced:${J(ced)}})'>⚠️ Accidente / EP</button><button class="btn" onclick='formAus({ced:${J(ced)},externo:true})' title="Certificado de reposo externo (IESS, particular)">📝 Cert. externo</button><button class="btn" onclick='formAvisoJefe({ced:${J(ced)}})' title="Texto para avisar al jefe: ausencia, posible ausencia o trabajo remoto">✉️ Aviso al jefe</button><span class="sp"></span><button class="btn" onclick='formHistoria(${J(ced)})' title="Historia clínica completa">🖨️ Historia</button><button class="btn" onclick='formWorker(${J(ced)})'>✏️ Datos</button></div></div>
   <div class="card"><h2>Resumen clínico</h2>${summary}</div>
   <div class="card"><div class="tabs">${tabs.map(([k, l]) => `<a class="${FTAB === k ? 'on' : ''}" onclick="FTAB='${k}';render()">${l}</a>`).join('')}</div>${body}</div>`;
 };
@@ -1222,7 +1224,7 @@ function formAtencion(o) {
    ${F('proxControl', 'Fecha de próximo control', 'date', { oninput: 'atCtrlChanged()' })}
    <div class="s3" style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">${isEdit ? '' : `<label class="chk"><input type="checkbox" id="chk_cita"> Agendar cita de control</label><label class="chk" id="accwrap" style="display:none"><input type="checkbox" id="chk_acc" checked> Registrar accidente y recordar aviso al IESS (${P().avisoIESS} días)</label>`}</div>
    ${F('obs', 'Observaciones', 'textarea', { span: 4 })}
-   <div class="s4 toolbar" style="margin:4px 0 0;gap:16px"><b class="small">Al guardar, imprimir:</b><label class="chk"><input type="checkbox" id="pr_receta"> Receta</label><label class="chk"><input type="checkbox" id="pr_const"> Constancia de atención (para el jefe)</label>${isEdit ? '' : `<label class="chk"><input type="checkbox" id="pr_cert"> Certificado de reposo</label>`}</div>
+   <div class="s4 toolbar" style="margin:4px 0 0;gap:16px"><b class="small">Al guardar, imprimir:</b><label class="chk"><input type="checkbox" id="pr_receta"> Receta</label><label class="chk"><input type="checkbox" id="pr_const"> Constancia de atención (para el jefe)</label>${isEdit ? '' : `<label class="chk"><input type="checkbox" id="pr_cert"> Certificado de reposo</label>`}<label class="chk" title="Prepara el texto para avisar al jefe (no envía nada)"><input type="checkbox" id="pr_jefe"> ✉️ Aviso al jefe</label></div>
   </div>`;
   modal(isEdit ? 'Editar atención' : (cita ? 'Atender cita' : 'Nueva atención'), body,
     `${isEdit ? `<button class="btn danger" style="margin-right:auto" onclick='anular("atenciones",${J(a.id)},"atención")'>Anular</button>` : ''}<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn" onclick="saveAtencion(false,true)">Guardar y derivar…</button><button class="btn primary" onclick="saveAtencion(false)">Guardar</button>`, 'wide', nav);
@@ -1289,7 +1291,7 @@ async function saveAtencion(print, derivar) {
     const s = stockOf(it, en); if ((+m.cantidad || 0) > s && !confirm(`Stock insuficiente de ${m.med}: hay ${s} y se entregan ${m.cantidad}. ¿Guardar de todas formas?`)) return;
   }
   let id, certId = ''; const extra = [];
-  const prR = $('#pr_receta') && $('#pr_receta').checked, prC = $('#pr_const') && $('#pr_const').checked, prCert = $('#pr_cert') && $('#pr_cert').checked;
+  const prR = $('#pr_receta') && $('#pr_receta').checked, prC = $('#pr_const') && $('#pr_const').checked, prCert = $('#pr_cert') && $('#pr_cert').checked, prJ = $('#pr_jefe') && $('#pr_jefe').checked;
   if (isEdit) { const t = DB.atenciones.find(x => x.id === a.id); versionRec(t); Object.assign(t, v); id = t.id; log('Editó atención', `${wname(ced)} ${fd(v.fecha)}`, ced); }
   else {
     if (v.fecha === today()) v.horaFin = nowTime();
@@ -1306,7 +1308,7 @@ async function saveAtencion(print, derivar) {
   if (print || prR) { if (v.meds.length || v.tratamiento) printReceta(id); else toast('No hay medicamentos ni indicaciones para la receta.', 'err'); }
   if (prC) printConstancia(id, {});
   if (prCert && certId) printCertificado(certId);
-  if (derivar) formDeriv({ atencionId: id });
+  if (derivar) formDeriv({ atencionId: id }); else if (prJ) formAvisoJefe({ ced, atencionId: id, ausId: certId || '' });
 }
 
 // ---------- SEGUIMIENTO ----------
@@ -1455,7 +1457,7 @@ VIEWS.ausentismo = () => {
   <div class="alert blu small">Los certificados del servicio médico se emiten desde la <b>atención</b> (campo “Días de reposo”). Aquí se registran los <b>certificados externos</b> que trae el trabajador (IESS, MSP, médico particular).</div>
   <div class="toolbar">${monthSel(AUSM, 'AUSM=this.value;render()', 'Todos los meses')}<span class="sp"></span><button class="btn primary" onclick="formAus({externo:true})">+ Registrar certificado externo</button></div>
   <div class="kpis"><div class="kpi"><div class="v">${list.length}</div><div class="l">Certificados</div></div><div class="kpi"><div class="v">${tot}</div><div class="l">Días de reposo</div></div>${Object.entries(byO).map(([k, v]) => `<div class="kpi ${/trabajo|profesional/.test(k) ? 'red' : ''}"><div class="v">${v}</div><div class="l">días · ${esc(k)}</div></div>`).join('')}</div>
-  ${tbl(['Trabajador', 'Desde', 'Hasta', 'Días', 'Diagnóstico', 'Origen', 'Emitido por', ''], list.map(a => `<tr><td>${wlink(a.ced)}<div class="small muted">${esc((W(a.ced) || {}).agencia || '')}</div></td><td>${fd(a.inicio)}</td><td>${fd(a.fin)}</td><td><b>${dias(a)}</b></td><td class="small">${esc(a.dx || '')}</td><td>${badge(a.origen)}</td><td class="small">${esc(a.emitido || '')}${a.validado === 'Sí' ? ' ✓' : ''}</td><td class="nowrap">${a.emitido === 'Médico de empresa' ? `<button class="btn sm" onclick='printCertificado(${J(a.id)})'>🖨️</button> ` : ''}<button class="btn sm ghost" onclick='formAus({id:${J(a.id)}})'>✏️</button></td></tr>`))}`;
+  ${tbl(['Trabajador', 'Desde', 'Hasta', 'Días', 'Diagnóstico', 'Origen', 'Emitido por', ''], list.map(a => `<tr><td>${wlink(a.ced)}<div class="small muted">${esc((W(a.ced) || {}).agencia || '')}</div></td><td>${fd(a.inicio)}</td><td>${fd(a.fin)}</td><td><b>${dias(a)}</b></td><td class="small">${esc(a.dx || '')}</td><td>${badge(a.origen)}</td><td class="small">${esc(a.emitido || '')}${a.validado === 'Sí' ? ' ✓' : ''}${a.avisoJefe ? `<div class="muted" title="${esc(a.avisoJefe.por)}">✉️ jefe avisado ${fd(a.avisoJefe.t.slice(0, 10))}</div>` : ''}</td><td class="nowrap"><button class="btn sm" onclick='formAvisoJefe({ced:${J(a.ced)},ausId:${J(a.id)}})' title="Preparar aviso al jefe (texto para correo)">✉️ Aviso</button> ${a.emitido === 'Médico de empresa' ? `<button class="btn sm" onclick='printCertificado(${J(a.id)})'>🖨️</button> ` : ''}<button class="btn sm ghost" onclick='formAus({id:${J(a.id)}})'>✏️</button></td></tr>`))}`;
 };
 function formAus(o) {
   const a = o.id ? DB.ausencias.find(x => x.id === o.id) : Object.assign({ inicio: today(), fin: today(), origen: 'Enfermedad común', emitido: o.externo ? 'IESS' : 'Médico de empresa', validado: 'Sí' }, o); delete a.externo;
@@ -1738,8 +1740,8 @@ async function loadDemo() {
   if (DB.workers.some(w => w.demo)) { toast('La demostración ya está cargada.'); return; }
   const t = today(), D = n => addDays(t, n), d = { demo: true };
   const ws = [
-    { ced: '1104567890', nombre: '[DEMO] Jaramillo Ortega Carmen Lucía', sexo: 'Mujer', fnac: '1988-03-14', cargo: 'Cajero/a', area: 'Operaciones', agencia: DB.settings.agencias[0] || 'Matriz Loja', fingreso: '2015-06-01', sangre: 'O+', alergias: 'Penicilina', antecedentes: 'Hipertensión arterial en tratamiento', discapacidad: 'No', telefono: '0991234567', contacto: 'Pedro Jaramillo – 0987654321', estado: 'Activo' },
-    { ced: '1103456789', nombre: '[DEMO] Castillo Riofrío Diego Andrés', sexo: 'Hombre', fnac: '1979-11-02', cargo: 'Asesor/a de crédito', area: 'Crédito', agencia: DB.settings.agencias[1] || 'Agencia Centro', fingreso: '2010-02-15', sangre: 'A+', alergias: 'Ninguna', antecedentes: 'Lumbalgia recurrente', discapacidad: 'No', telefono: '0998765432', contacto: 'Ana Riofrío – 0991112233', estado: 'Activo' },
+    { ced: '1104567890', nombre: '[DEMO] Jaramillo Ortega Carmen Lucía', sexo: 'Mujer', fnac: '1988-03-14', cargo: 'Cajero/a', area: 'Operaciones', agencia: DB.settings.agencias[0] || 'Matriz Loja', fingreso: '2015-06-01', sangre: 'O+', alergias: 'Penicilina', antecedentes: 'Hipertensión arterial en tratamiento', discapacidad: 'No', telefono: '0991234567', jefe: 'Ing. Mónica Celi (Jefa de Operaciones)', jefeCorreo: 'mceli@banco.example', contacto: 'Pedro Jaramillo – 0987654321', estado: 'Activo' },
+    { ced: '1103456789', nombre: '[DEMO] Castillo Riofrío Diego Andrés', sexo: 'Hombre', fnac: '1979-11-02', cargo: 'Asesor/a de crédito', area: 'Crédito', agencia: DB.settings.agencias[1] || 'Agencia Centro', fingreso: '2010-02-15', sangre: 'A+', alergias: 'Ninguna', antecedentes: 'Lumbalgia recurrente', discapacidad: 'No', telefono: '0998765432', jefe: 'Ing. Jorge Paredes (Jefe de Crédito)', jefeCorreo: 'jparedes@banco.example', contacto: 'Ana Riofrío – 0991112233', estado: 'Activo' },
     { ced: '1105678901', nombre: '[DEMO] Sarango Vivanco Paola Estefanía', sexo: 'Mujer', fnac: '1995-07-21', cargo: 'Asesor/a de servicios', area: 'Negocios', agencia: DB.settings.agencias[2] || 'Agencia Norte', fingreso: '2021-09-01', sangre: 'O+', alergias: 'Ninguna', antecedentes: 'Embarazo 20 semanas', discapacidad: 'No', telefono: '0981231234', contacto: 'Luis Sarango – 0984445566', estado: 'Activo' },
     { ced: '1102345678', nombre: '[DEMO] Ochoa Guamán Marco Vinicio', sexo: 'Hombre', fnac: '1970-01-30', cargo: 'Guardia de seguridad', area: 'Seguridad física', agencia: DB.settings.agencias[3] || 'Agencia Sur', fingreso: '2008-04-07', sangre: 'B+', alergias: 'Ninguna', antecedentes: 'Diabetes tipo 2', discapacidad: 'Sí', discPct: 35, telefono: '0976543210', contacto: 'Rosa Guamán – 0973332211', estado: 'Activo' },
     { ced: '1106789012', nombre: '[DEMO] Torres Jiménez Luis Fernando', sexo: 'Hombre', fnac: '1990-05-10', cargo: 'Analista', area: 'Riesgos', agencia: DB.settings.agencias[0] || 'Matriz Loja', fingreso: '2018-01-15', sangre: 'O+', alergias: 'Ninguna', antecedentes: '', discapacidad: 'No', estado: 'Inactivo', fechaSalida: D(-2) }];
@@ -2196,6 +2198,93 @@ async function savePreconsulta(citaId) {
   log('Registró preconsulta', wname(c.ced) + (vitText(pre) ? ' · ' + vitText(pre) : ''), c.ced); await save(); closeModal(true); render(); toast(wname(c.ced) + ' pasó a sala de espera', 'ok');
 }
 async function llegoSinSignos(citaId) { const c = DB.citas.find(x => x.id === citaId); if (!c) return; c.llegada = new Date().toISOString(); log('Registró llegada', wname(c.ced), c.ced); await save(); render(); }
+
+// =========================================================================
+// AVISO AL JEFE INMEDIATO: texto para copiar y enviar desde el correo institucional (sin diagnóstico)
+// =========================================================================
+const AVJ_TIPOS = ['Reposo médico (no asistirá)', 'Posible ausencia (en valoración médica)', 'Trabajo remoto temporal recomendado', 'Se retiró a su domicilio hoy'];
+let AVJ = null;
+function formAvisoJefe(o) {
+  const w = W(o.ced); if (!w) return toast('Seleccione un trabajador.', 'err');
+  const aus = o.ausId ? DB.ausencias.find(x => x.id === o.ausId) : null, at = o.atencionId ? DB.atenciones.find(x => x.id === o.atencionId) : null;
+  const rep = at && +at.reposo > 0;
+  const tipo = o.tipo || (aus || rep ? AVJ_TIPOS[0] : AVJ_TIPOS[1]);
+  const ini = aus ? aus.inicio : at ? at.fecha : today(), fin = aus ? aus.fin : rep ? addDays(at.fecha, +at.reposo - 1) : ini;
+  AVJ = { ced: o.ced, ausId: aus ? aus.id : '', done: false };
+  modal('Aviso al jefe · ' + w.nombre, `<div class="alert blu small">El sistema <b>no envía correos</b>: prepara el texto para que usted lo copie y lo envíe desde su correo institucional. <b>No incluye el diagnóstico</b> (secreto profesional y Ley de Protección de Datos Personales).</div>
+   <div class="grid">
+    <label class="fld s2"><span>Tipo de aviso</span><select id="aj_tipo" onchange="avjText()">${optsHTML(AVJ_TIPOS, tipo, false)}</select></label>
+    <label class="fld"><span>Desde</span><input type="date" id="aj_ini" value="${ini}" onchange="avjText()"></label>
+    <label class="fld"><span>Hasta (inclusive)</span><input type="date" id="aj_fin" value="${fin}" onchange="avjText()"></label>
+    <label class="fld s2"><span>Jefe inmediato / supervisor</span><input id="aj_jefe" value="${esc(w.jefe || '')}" placeholder="Nombre del jefe" oninput="avjText()"></label>
+    <label class="fld"><span>Correo del jefe</span><input type="email" id="aj_mail" value="${esc(w.jefeCorreo || '')}" placeholder="correo institucional"></label>
+    <label class="fld"><span>Con copia a (opcional)</span><input type="email" id="aj_cc" value="${esc(DB.settings.ccAviso || '')}" placeholder="Talento Humano"></label>
+    <label class="fld"><span>Reintegro previsto</span><input type="date" id="aj_rein" onchange="AVJ.rein=true;avjText()"></label><label class="fld s3"><span>Nota adicional (opcional, sin datos de salud)</span><input id="aj_nota" oninput="avjText()" placeholder="Ej.: Ya dejó coordinados sus pendientes con su compañero de área."></label>
+    <label class="fld s4"><span>Asunto</span><input id="aj_asunto"></label>
+    <label class="fld s4"><span>Mensaje · puede editarlo; si cambia los datos de arriba, el texto se vuelve a generar</span><textarea id="aj_txt" rows="13"></textarea></label>
+   </div><div id="aj_ok" class="small" style="min-height:18px"></div>`,
+    `<button class="btn" onclick="closeModal(true)">Cerrar</button><span class="sp"></span><button class="btn" onclick="avjCopy('aj_asunto')">📋 Copiar asunto</button><button class="btn primary" onclick="avjCopy('aj_txt')">📋 Copiar mensaje</button><button class="btn" onclick="avjMail()" title="Abre su programa de correo (Outlook) con el texto listo; usted lo revisa y lo envía">✉️ Abrir en el correo</button>`, 'wide');
+  avjText();
+}
+function avjDias(ini, fin) { const n = diffDays(fin, ini) + 1; return ini === fin ? 'el ' + longDate(ini) : `del ${longDate(ini)} al ${longDate(fin)} (${n} días)`; }
+function avjText() {
+  const w = W(AVJ.ced), s = DB.settings, tipo = $('#aj_tipo').value, ini = $('#aj_ini').value || today();
+  let fin = $('#aj_fin').value || ini; if (fin < ini) fin = ini;
+  const jefe = $('#aj_jefe').value.trim(), nota = $('#aj_nota').value.trim();
+  const m = w.sexo === 'Mujer', col = m ? 'la colaboradora' : w.sexo === 'Hombre' ? 'el colaborador' : 'el/la colaborador/a', at = m ? 'atendida' : w.sexo === 'Hombre' ? 'atendido' : 'atendido/a';
+  const quien = `${col} ${w.nombre} (C.I. ${w.ced}${w.cargo ? ', ' + w.cargo : ''}${w.agencia ? ', ' + w.agencia : ''})`;
+  let rein = addDays(fin, 1); while ([0, 6].includes(new Date(rein + 'T12:00').getDay())) rein = addDays(rein, 1);
+  if (AVJ.rein && $('#aj_rein').value) rein = $('#aj_rein').value; else $('#aj_rein').value = rein;
+  $('#aj_rein').closest('.fld').style.visibility = tipo === AVJ_TIPOS[0] ? '' : 'hidden';
+  let body, asunto;
+  if (tipo === AVJ_TIPOS[0]) {
+    asunto = `Reposo médico ${ini === fin ? fd(ini) : fd(ini) + ' al ' + fd(fin)}`;
+    body = `Le informamos que ${quien} tiene reposo médico ${avjDias(ini, fin)}, por lo que no podrá asistir a sus labores en ese período. Su reintegro está previsto para el ${longDate(rein)}.\n\nLe solicitamos tomar las previsiones necesarias para cubrir sus funciones durante su ausencia.`;
+  } else if (tipo === AVJ_TIPOS[1]) {
+    asunto = 'Posible ausencia por motivos de salud';
+    body = `Le informamos que ${quien} fue ${at} en el Servicio Médico y se encuentra en valoración. Es posible que necesite ausentarse por motivos de salud ${avjDias(ini, fin)}.\n\nLe confirmaremos en cuanto se defina la indicación médica (reposo o reintegro). Mientras tanto, le sugerimos prever la cobertura de sus funciones.`;
+  } else if (tipo === AVJ_TIPOS[2]) {
+    asunto = `Recomendación de trabajo remoto temporal ${ini === fin ? fd(ini) : fd(ini) + ' al ' + fd(fin)}`;
+    body = `Le informamos que, por recomendación médica, se sugiere que ${quien} realice sus actividades en modalidad de trabajo remoto (teletrabajo) ${avjDias(ini, fin)}, siempre que sus funciones lo permitan.\n\nLa autorización y la coordinación del trabajo remoto corresponden a usted como jefe inmediato, junto con Talento Humano. Si sus funciones no pueden realizarse de forma remota, por favor comuníquese con el Servicio Médico para valorar otra alternativa.`;
+  } else {
+    asunto = 'Retiro a domicilio por motivos de salud';
+    body = `Le informamos que ${quien} fue ${at} hoy, ${longDate(today())}, en el Servicio Médico y, por su estado de salud, se le indicó retirarse a su domicilio a partir de las ${nowTime()}.\n\nSi necesita reposo en los próximos días, le informaremos oportunamente.`;
+  }
+  $('#aj_asunto').value = `Servicio Médico: ${asunto} – ${w.nombre}`;
+  $('#aj_txt').value = `Estimado/a ${jefe || '(nombre del jefe)'}:\n\nReciba un cordial saludo.\n\n${body}${nota ? '\n\n' + nota : ''}\n\nPor confidencialidad médica (secreto profesional y Ley Orgánica de Protección de Datos Personales), este aviso no incluye el diagnóstico. Le pedimos manejar esta información de forma reservada.\n\nAtentamente,\n\n${CUR.name}\nServicio Médico Ocupacional${s.institucion ? '\n' + s.institucion : ''}`;
+  MDIRTY = false;
+}
+async function avjSaved(como) {
+  const w = W(AVJ.ced), jefe = $('#aj_jefe').value.trim(), mail = $('#aj_mail').value.trim().toLowerCase(), cc = $('#aj_cc').value.trim().toLowerCase();
+  let ch = false;
+  if (jefe && jefe !== (w.jefe || '')) { w.jefe = jefe; ch = true; }
+  if (mail && mail !== (w.jefeCorreo || '')) { w.jefeCorreo = mail; ch = true; }
+  if (cc !== (DB.settings.ccAviso || '')) { DB.settings.ccAviso = cc; ch = true; }
+  if (!AVJ.done) {
+    AVJ.done = true; ch = true;
+    log('Preparó aviso al jefe', `${w.nombre} · ${$('#aj_tipo').value} · ${fd($('#aj_ini').value)}–${fd($('#aj_fin').value)} · ${como}`, w.ced);
+    const a = AVJ.ausId ? DB.ausencias.find(x => x.id === AVJ.ausId) : null; if (a) a.avisoJefe = { t: new Date().toISOString(), por: CUR.name, tipo: $('#aj_tipo').value };
+  }
+  if (ch) await save();
+}
+async function avjCopy(id) {
+  const el = $('#' + id), txt = el.value;
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { try { el.focus(); el.select(); ok = document.execCommand('copy'); } catch (e2) {} }
+  if (!ok) return toast('No se pudo copiar: seleccione el texto y presione Ctrl+C.', 'err');
+  $('#aj_ok').innerHTML = `<span style="color:var(--ok,#2e7d32)">✓ ${id === 'aj_txt' ? 'Mensaje' : 'Asunto'} copiado. Péguelo en su correo con Ctrl+V.</span>`;
+  toast(id === 'aj_txt' ? 'Mensaje copiado' : 'Asunto copiado', 'ok'); await avjSaved('copiado');
+}
+async function avjMail() {
+  const to = $('#aj_mail').value.trim(), cc = $('#aj_cc').value.trim();
+  const q = [cc ? 'cc=' + encodeURIComponent(cc) : '', 'subject=' + encodeURIComponent($('#aj_asunto').value), 'body=' + encodeURIComponent($('#aj_txt').value)].filter(Boolean).join('&');
+  const a = document.createElement('a'); a.href = 'mailto:' + encodeURIComponent(to).replace(/%40/g, '@') + '?' + q; document.body.appendChild(a); a.click(); a.remove();
+  $('#aj_ok').innerHTML = '<span class="muted">Si no se abrió su correo, use “Copiar asunto” y “Copiar mensaje”.</span>';
+  await avjSaved('abierto en el correo');
+}
+async function logout() {
+  if ($('#modal').innerHTML && MDIRTY && !ATCTX && !confirm('Hay cambios sin guardar en la ventana abierta. ¿Cerrar sesión de todas formas?')) return;
+  lockNow();
+}
 
 // =========================================================================
 // CONSTANCIA DE ATENCIÓN (para justificar el tiempo fuera del puesto; sin diagnóstico)
