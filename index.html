@@ -145,6 +145,10 @@ tr.void td{opacity:.5;text-decoration:line-through}
 #auth .fld{margin-bottom:10px}
 .ios-tip{background:#fff3d6;border:1px solid #f3dc9f;color:#7a4a00;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.45}
 #print{display:none}
+body.hid #root,body.hid #modal{filter:blur(24px)}
+.code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:22px;letter-spacing:2px;background:#f3f6f8;border:2px dashed #9aa5b1;border-radius:10px;padding:16px;text-align:center;font-weight:700;color:var(--dark);user-select:all}
+.diff{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 10px;background:#fff}
+.diff label{display:flex;gap:8px;align-items:center;padding:3px 0}.diff input{width:auto}
 @media (pointer:coarse){input,select,textarea{font-size:16px}.btn{padding:10px 14px}.btn.sm{padding:6px 10px;font-size:13px}#side nav a{padding:13px 18px}.chip{padding:6px 12px;font-size:13px}.checks label{padding:7px 12px}}
 @media (max-width:980px){#side{width:64px}#side .brand{font-size:0;padding:14px 8px}#side .brand:before{content:"🩺";font-size:26px;display:block;text-align:center}#side nav a{padding:13px 0;justify-content:center;position:relative}#side nav a .lbl{display:none}#side nav a .cnt{position:absolute;top:4px;right:6px}#side .foot{padding:10px 0;text-align:center}#side .foot .lbl{display:none}#side .foot a{font-size:20px}#top{padding:10px 12px}#top .who{display:none}#main{padding:16px 14px 60px}.row>.col{min-width:100%}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.s3,.s4{grid-column:span 2}}
 @media print{
@@ -173,7 +177,7 @@ tr.void td{opacity:.5;text-decoration:line-through}
   <aside id="side">
     <div class="brand">Salud Ocupacional<small id="instname"></small></div>
     <nav id="nav"></nav>
-    <div class="foot"><a href="#" onclick="lockNow();return false" title="Bloquear (cerrar sesión)">🔒<span class="lbl"> Bloquear</span></a><span class="lbl" id="ver"> · v2.0</span></div>
+    <div class="foot"><a href="#" onclick="lockNow();return false" title="Bloquear (cerrar sesión)">🔒<span class="lbl"> Bloquear</span></a><span class="lbl" id="ver"> · v2.1</span></div>
   </aside>
   <div id="mainwrap">
     <div id="top">
@@ -197,7 +201,7 @@ tr.void td{opacity:.5;text-decoration:line-through}
    Datos cifrados (AES-GCM 256). Una clave de datos aleatoria, envuelta con la
    contraseña de cada usuario (PBKDF2-SHA256, 250.000 iteraciones).
    ========================================================================= */
-const VERSION = '2.0';
+const VERSION = '2.1';
 
 // ---------- utilidades ----------
 const $ = s => document.querySelector(s);
@@ -271,7 +275,7 @@ function defaultDB() {
       cargos: ['Cajero/a','Asesor/a de servicios','Asesor/a de crédito','Oficial de cobranzas','Jefe/a de agencia','Supervisor/a operativo','Analista','Asistente administrativo','Gerente / Jefatura','Personal de TI','Agente call center','Guardia de seguridad','Chofer','Conserje / mantenimiento'],
       dx: DX_DEF.slice(),
       params: { periodico: 365, avisoExamen: 30, avisoVence: 60, pas: 140, pad: 90, imc: 30, sat: 92, autolock: 15, avisoIESS: 10, reintegroDias: 30, retiroDias: 5 },
-      lastBackup: '', lastAutoBackup: '', onbHidden: false, agenciasOK: false },
+      lastBackup: '', lastAutoBackup: '', onbHidden: false, agenciasOK: false, backupFreq: 7, backupSnooze: '', nominaFreq: 15, nominaLast: '' },
     workers: [], citas: [], atenciones: [], seguimientos: [], examenes: [], ausencias: [], items: [], ingresos: [], accidentes: [], audit: [], draft: null };
 }
 
@@ -297,13 +301,13 @@ function idb() { return _idb || (_idb = new Promise((res, rej) => { const r = in
 async function kvGet(k) { const db = await idb(); return new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function kvSet(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
 
-let DB = null, DEK = null, USERS = [], CUR = null, LASTBLOB = null;
+let DB = null, DEK = null, USERS = [], CUR = null, LASTBLOB = null, REC = null;
 let chain = Promise.resolve();
 function save() { _wm = null; refreshDatalists(); chain = chain.then(persist).catch(e => toast('Error al guardar: ' + e.message, 'err')); return chain; }
 async function persist() {
   if (!DEK) return;
   const e = await encJSON(DEK, DB);
-  LASTBLOB = { app: 'salud-ocupacional', v: 2, fecha: new Date().toISOString(), users: USERS, iv: e.iv, data: e.data };
+  LASTBLOB = { app: 'salud-ocupacional', v: 2, fecha: new Date().toISOString(), users: USERS, rec: REC || undefined, iv: e.iv, data: e.data };
   await kvSet('db', LASTBLOB);
   $('#saved').textContent = '✓ Guardado ' + nowTime();
   autoBackup(false);
@@ -329,8 +333,18 @@ async function autoBackup(force) {
     lastAutoWrite = Date.now();
     const fh = await dir.getFileHandle(`respaldo-salud-${today()}.json`, {create: true});
     const w = await fh.createWritable(); await w.write(JSON.stringify(LASTBLOB)); await w.close();
+    pruneBackups(dir).catch(e => console.warn('limpieza de respaldos', e));
     if (DB && DB.settings.lastAutoBackup !== today()) DB.settings.lastAutoBackup = today();
   } catch (e) { console.warn('respaldo automático', e); backupDirOK = false; }
+}
+let _pruned = '';
+// Conserva los respaldos diarios de los últimos 30 días y el primero de cada mes anterior.
+async function pruneBackups(dir) {
+  if (_pruned === today()) return; _pruned = today();
+  const names = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file' && /^respaldo-salud-\d{4}-\d{2}-\d{2}\.json$/.test(n)) names.push(n);
+  names.sort(); const first = {}; for (const n of names) { const m = n.slice(15, 22); if (!first[m]) first[m] = n; }
+  const lim = addDays(today(), -30);
+  for (const n of names) if (n.slice(15, 25) < lim && first[n.slice(15, 22)] !== n) await dir.removeEntry(n).catch(() => {});
 }
 async function enableBackupPermission() {
   const dir = await kvGet('backupDir'); backupDirSet = !!dir; if (!dir) return false;
@@ -346,6 +360,15 @@ async function chooseBackupDir() {
     toast('Carpeta de respaldo configurada: ' + dir.name, 'ok'); render();
   } catch (e) { if (e.name !== 'AbortError') toast('No se pudo usar la carpeta: ' + e.message, 'err'); }
 }
+
+// ---------- contraseñas, intentos fallidos y código de recuperación ----------
+const PWRULE = 'Mínimo 8 caracteres, con letras y números.';
+function pwBad(p) { if (!p || p.length < 8) return 'La contraseña debe tener al menos 8 caracteres.'; if (!/[a-zA-ZñÑáéíóúÁÉÍÓÚ]/.test(p) || !/\d/.test(p)) return 'La contraseña debe combinar letras y números.'; return ''; }
+function failState() { try { return JSON.parse(localStorage.getItem('so-fails')) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+function noteFail() { const f = failState(); f.n++; if (f.n >= 5) f.until = Date.now() + Math.min(900000, 30000 * 2 ** (f.n - 5)); localStorage.setItem('so-fails', JSON.stringify(f)); return f; }
+function lockedMsg() { const f = failState(); return Date.now() < f.until ? `Demasiados intentos fallidos. Por seguridad, espere ${Math.ceil((f.until - Date.now()) / 1000)} segundos.` : ''; }
+const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function genCode() { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s = ''; while (s.length < 20) for (const b of rnd(32)) if (b < 248 && s.length < 20) s += A[b % 31]; return s.match(/.{4}/g).join('-'); }
 
 // ---------- acceso ----------
 const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -366,6 +389,7 @@ function showLogin(blob) {
     <label class="fld"><span>Contraseña</span><input type="password" id="pw" onkeydown="if(event.key==='Enter')doLogin()"></label>
     <div id="autherr" class="alert red" style="display:none"></div>
     <button class="btn primary" style="width:100%;padding:11px" onclick="doLogin()">Entrar</button>
+    ${legacy ? '' : `<p class="small" style="text-align:center;margin:12px 0 0"><a href="#" onclick="showRecover();return false">¿Olvidó su contraseña?</a></p>`}
     <p class="small muted" style="margin-top:14px">La información clínica está cifrada en este equipo. Solo el personal de salud autorizado puede abrirla.</p>`);
   setTimeout(() => $('#pw') && $('#pw').focus(), 60);
 }
@@ -373,11 +397,14 @@ async function doLogin() {
   const pw = $('#pw').value; if (!pw) return;
   const btn = document.querySelector('#auth .btn.primary'); btn.disabled = true; btn.textContent = 'Abriendo…';
   const fail = m => { btn.disabled = false; btn.textContent = 'Entrar'; const er = $('#autherr'); er.style.display = 'block'; er.textContent = m; $('#pw').select(); };
+  const failPw = () => { noteFail(); fail('Contraseña incorrecta.' + (lockedMsg() ? ' ' + lockedMsg() : '')); };
+  if (lockedMsg()) return fail(lockedMsg());
+  const prevFails = failState().n;
   try {
     const blob = await kvGet('db');
     if (!blob.v || blob.v === 1) {
-      let data; try { data = await openLegacy(blob, pw); } catch (e) { return fail('Contraseña incorrecta.'); }
-      DB = migrate(data); DEK = await newDEK();
+      let data; try { data = await openLegacy(blob, pw); } catch (e) { return failPw(); }
+      DB = migrate(data); DEK = await newDEK(); REC = null;
       const name = data.settings.medico || 'Médica ocupacional';
       const u = Object.assign({ id: uid(), name, role: 'admin' }, await wrapDEK(DEK, pw)); USERS = [u];
       DB.settings.perfiles[u.id] = { cargo: 'Médica ocupacional', registro: data.settings.registro || '' };
@@ -386,22 +413,57 @@ async function doLogin() {
       setTimeout(() => toast('Ahora cada persona tiene su propio usuario. Agregue a la enfermera en Ajustes → Usuarios.', 'ok'), 800);
     } else {
       const u = blob.users.find(x => x.id === $('#lu').value); if (!u) return fail('Elija un usuario.');
-      let dek; try { dek = await unwrapDEK(u, pw); } catch (e) { return fail('Contraseña incorrecta.'); }
-      DEK = dek; USERS = blob.users; DB = migrate(await decJSON(dek, blob.iv, blob.data)); LASTBLOB = blob;
+      let dek; try { dek = await unwrapDEK(u, pw); } catch (e) { return failPw(); }
+      DEK = dek; USERS = blob.users; REC = blob.rec || null; DB = migrate(await decJSON(dek, blob.iv, blob.data)); LASTBLOB = blob;
       CUR = { id: u.id, name: u.name, role: u.role };
-      log('Inició sesión'); save();
+      log('Inició sesión', prevFails ? `después de ${prevFails} intento(s) fallido(s)` : ''); save();
     }
-    localStorage.setItem('so-lastUser', CUR.id);
+    localStorage.setItem('so-lastUser', CUR.id); localStorage.removeItem('so-fails');
     await enableBackupPermission().catch(() => {});
     startApp();
   } catch (e) { console.error(e); fail('No se pudo abrir: ' + e.message); }
+}
+function showRecover() {
+  authBox(`<h1>Recuperar acceso</h1><p class="sub" style="text-align:center">Escriba el código de recuperación que se imprimió y guardó en sobre cerrado.</p>
+    <label class="fld"><span>Código de recuperación</span><input id="rc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" onkeydown="if(event.key==='Enter')doRecover()"></label>
+    <div id="autherr" class="alert red" style="display:none"></div>
+    <button class="btn primary" style="width:100%;padding:11px" onclick="doRecover()">Continuar</button>
+    <p class="small muted" style="margin-top:12px">¿No tiene el código? Otra persona administradora puede crearle una contraseña nueva desde Ajustes → Usuarios.</p>
+    <p class="small" style="text-align:center"><a href="#" onclick="boot();return false">← Volver al ingreso</a></p>`);
+  setTimeout(() => $('#rc') && $('#rc').focus(), 60);
+}
+let RECOV = null;
+async function doRecover() {
+  const er = $('#autherr'), fail = m => { er.style.display = 'block'; er.textContent = m; };
+  if (lockedMsg()) return fail(lockedMsg());
+  const blob = await kvGet('db');
+  if (!blob || !blob.rec) return fail('Este equipo todavía no tiene un código de recuperación. Pida a otra persona administradora que restablezca su contraseña, o restaure un respaldo que lo tenga.');
+  let dek; try { dek = await unwrapDEK(blob.rec, normCode($('#rc').value)); } catch (e) { noteFail(); return fail('El código no es correcto.' + (lockedMsg() ? ' ' + lockedMsg() : '')); }
+  RECOV = { dek, blob, fails: failState().n }; localStorage.removeItem('so-fails');
+  authBox(`<h1>Nueva contraseña</h1><p class="sub" style="text-align:center">Código verificado ✓</p>
+    <label class="fld"><span>¿Para qué usuario?</span><select id="lu">${blob.users.map(u => `<option value="${esc(u.id)}" ${u.id === localStorage.getItem('so-lastUser') ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
+    <label class="fld"><span>Nueva contraseña</span><input type="password" id="np1" autocomplete="new-password"></label>
+    <label class="fld"><span>Repítala</span><input type="password" id="np2" autocomplete="new-password" onkeydown="if(event.key==='Enter')doRecoverSet()"></label>
+    <p class="small muted">${PWRULE}</p><div id="autherr" class="alert red" style="display:none"></div>
+    <button class="btn primary" style="width:100%;padding:11px" onclick="doRecoverSet()">Guardar y entrar</button>`);
+}
+async function doRecoverSet() {
+  const er = $('#autherr'), fail = m => { er.style.display = 'block'; er.textContent = m; };
+  const p1 = $('#np1').value, bad = pwBad(p1); if (bad) return fail(bad); if (p1 !== $('#np2').value) return fail('Las contraseñas no coinciden.');
+  const { dek, blob } = RECOV; const u = blob.users.find(x => x.id === $('#lu').value);
+  Object.assign(u, await wrapDEK(dek, p1));
+  DEK = dek; USERS = blob.users; REC = blob.rec; DB = migrate(await decJSON(dek, blob.iv, blob.data)); CUR = { id: u.id, name: u.name, role: u.role };
+  localStorage.setItem('so-lastUser', u.id);
+  log('Restableció contraseña con el código de recuperación', u.name + (RECOV && RECOV.fails ? ` · ${RECOV.fails} intento(s) fallido(s) antes` : '')); RECOV = null; await save();
+  await enableBackupPermission().catch(() => {});
+  startApp(); setTimeout(() => toast('Contraseña restablecida. Como el código ya se usó, genere uno nuevo en Ajustes → Seguridad.', 'ok'), 600);
 }
 function showSetup() {
   authBox(`<h1>Configuración inicial</h1><p class="sub" style="text-align:center">Se hace una sola vez en este equipo.</p>
     <label class="fld"><span>Nombre de la institución</span><input id="s_inst" placeholder="Ej.: Banco … – Servicio Médico"></label>
     <label class="fld"><span>Su nombre (aparecerá en recetas y certificados)</span><input id="s_med" placeholder="Dra. …"></label>
     <label class="fld"><span>Registro profesional (MSP / SENESCYT)</span><input id="s_reg"></label>
-    <label class="fld"><span>Su contraseña (mínimo 8 caracteres)</span><input type="password" id="s_pw" autocomplete="new-password"></label>
+    <label class="fld"><span>Su contraseña (${PWRULE.toLowerCase()})</span><input type="password" id="s_pw" autocomplete="new-password"></label>
     <label class="fld"><span>Repita la contraseña</span><input type="password" id="s_pw2" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSetup()"></label>
     <div class="alert amb">⚠️ Usted será la <b>administradora</b>. Luego podrá crear el usuario de la enfermera. Anote su contraseña: <b>si se pierde y no hay otro usuario administrador, los datos no se pueden recuperar.</b></div>
     <div id="autherr" class="alert red" style="display:none"></div>
@@ -412,10 +474,10 @@ async function doSetup() {
   const pw = $('#s_pw').value, pw2 = $('#s_pw2').value, name = $('#s_med').value.trim(), er = $('#autherr');
   const fail = m => { er.style.display = 'block'; er.textContent = m; };
   if (!name) return fail('Escriba su nombre.');
-  if (pw.length < 8) return fail('La contraseña debe tener al menos 8 caracteres.');
+  if (pwBad(pw)) return fail(pwBad(pw));
   if (pw !== pw2) return fail('Las contraseñas no coinciden.');
   DB = defaultDB(); DB.settings.institucion = $('#s_inst').value.trim();
-  DEK = await newDEK();
+  DEK = await newDEK(); REC = null;
   const u = Object.assign({ id: uid(), name, role: 'admin' }, await wrapDEK(DEK, pw)); USERS = [u];
   DB.settings.perfiles[u.id] = { cargo: 'Médica ocupacional', registro: $('#s_reg').value.trim() };
   CUR = { id: u.id, name, role: 'admin' }; localStorage.setItem('so-lastUser', u.id);
@@ -436,12 +498,17 @@ function migrate(d) {
 async function lockNow(auto) {
   if (DB && ATCTX && $('#modal').innerHTML && MDIRTY) { try { DB.draft = { t: new Date().toISOString(), u: CUR.name, ctx: { id: ATCTX.a.id || '', citaId: ATCTX.cita ? ATCTX.cita.id : '' }, data: readAtForm() }; } catch (e) {} }
   if (DB) { log(auto ? 'Sesión bloqueada por inactividad' : 'Cerró sesión'); await save(); }
-  await chain; DEK = null; DB = null; CUR = null; LASTBLOB = null; MDIRTY = false; ATCTX = null; $('#modal').innerHTML = ''; $('#main').innerHTML = '';
+  await chain; DEK = null; DB = null; CUR = null; LASTBLOB = null; REC = null; MDIRTY = false; ATCTX = null; $('#modal').innerHTML = ''; $('#main').innerHTML = '';
   boot();
 }
 let lastAct = Date.now();
 ['mousemove','keydown','click','scroll','touchstart'].forEach(e => addEventListener(e, () => lastAct = Date.now(), {passive: true, capture: true}));
-setInterval(() => { if (DEK && DB && DB.settings.params.autolock > 0 && Date.now() - lastAct > DB.settings.params.autolock * 60000) lockNow(true); }, 20000);
+const idleTooLong = () => DEK && DB && DB.settings.params.autolock > 0 && Date.now() - lastAct > DB.settings.params.autolock * 60000;
+setInterval(() => { if (idleTooLong()) lockNow(true); }, 20000);
+// Al cambiar de app o de pestaña se difumina la pantalla (la vista previa del iPad no muestra datos de pacientes)
+document.addEventListener('visibilitychange', () => { document.body.classList.toggle('hid', document.hidden); if (!document.hidden && idleTooLong()) lockNow(true); });
+addEventListener('pagehide', () => document.body.classList.add('hid'));
+addEventListener('pageshow', () => document.body.classList.remove('hid'));
 
 function startApp() {
   $('#auth').style.display = 'none'; $('#root').style.display = 'flex';
@@ -449,6 +516,7 @@ function startApp() {
   $('#who').innerHTML = `<b>${esc(CUR.name)}</b><br>${esc(longDate(today()))}`;
   refreshDatalists();
   if (location.hash !== '#/panel') location.hash = '#/panel'; else render();
+  setTimeout(backupPrompt, 900);
 }
 function welcome() {
   modal('¡Bienvenida!', `<p>El sistema está listo. En el <b>Panel</b> verá una lista de <b>primeros pasos</b> para dejarlo configurado.</p>
@@ -496,6 +564,10 @@ function accInfo(x) {
   if (x.avisoFecha) return { lim, d, st: 'AVISADO' };
   return { lim, d, st: d < 0 ? 'AVISO VENCIDO' : d <= 3 ? 'AVISO URGENTE' : 'AVISO PENDIENTE' };
 }
+function cambiosPuestoPendientes() {
+  return DB.workers.filter(w => w.estado !== 'Inactivo' && w.cambioPuesto && !w.cambioPuesto.omitido && diffDays(today(), w.cambioPuesto.fecha) <= 90 && !EXS().some(e => e.ced === w.ced && e.fecha >= w.cambioPuesto.fecha));
+}
+function nominaDue() { const s = DB.settings; return DB.workers.some(w => !w.demo) && (!s.nominaLast || diffDays(today(), s.nominaLast) >= (+s.nominaFreq || 15)); }
 function reintegrosPendientes() {
   const out = []; const t = today();
   for (const a of DB.ausencias) {
@@ -619,6 +691,7 @@ function render() {
   $('#main').innerHTML = V(r.arg);
   $('#main').scrollTop = 0;
   if (r.view === 'ficha' && W(r.arg)) logView(r.arg);
+  if (r.view === 'ajustes' && navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(p => { const e = $('#stpers'); if (e) e.innerHTML = p ? 'Almacenamiento: el navegador marcó los datos como <b>persistentes</b> (no los borra solo).' : 'Almacenamiento: el navegador <b>no garantiza</b> conservar los datos' + (IS_IOS && !IS_STANDALONE ? ' — en Safari pueden borrarse tras 7 días sin uso. Use la app instalada en la pantalla de inicio.' : '. Mantenga los respaldos al día.'); });
   if (r.view === 'ajustes') kvGet('backupDir').then(d => { const e = $('#bdir'); if (e) e.textContent = d ? `Carpeta actual: ${d.name}${backupDirOK ? ' ✓ activo' : ' (en pausa: pulse el botón para reactivar)'}` : 'Sin carpeta configurada'; });
 }
 function globalSearch() {
@@ -647,9 +720,10 @@ function onboarding() {
     [!!s.institucion && !!me.registro, 'Complete el nombre de la institución y su registro profesional', '#/ajustes'],
     [s.agenciasOK, 'Revise la lista de agencias, cargos y áreas', '#/ajustes'],
     [USERS.length > 1, 'Cree el usuario de la enfermera', '#/ajustes/usuarios'],
-    [DB.workers.filter(w => !w.demo).length >= 10, 'Importe la nómina de trabajadores desde Excel', '#/trabajadores'],
+    [DB.workers.filter(w => !w.demo).length >= 10, 'Cargue la nómina de trabajadores (archivo de Excel de Talento Humano)', '#/trabajadores'],
     [DB.items.filter(i => !i.demo).length > 0, 'Registre los medicamentos del botiquín', '#/botiquin'],
-    [backupDirSet || !!s.lastBackup, 'Configure el respaldo (carpeta automática o descarga)', '#/ajustes'],
+    [backupDirSet || !!s.lastBackup, 'Configure el respaldo (carpeta automática o descarga)', '#/ajustes/respaldo'],
+    [!!REC, 'Genere e imprima el código de recuperación de contraseña', '#/ajustes/seguridad'],
   ];
   const done = steps.filter(x => x[0]).length; if (done === steps.length) return '';
   return `<div class="card"><div class="toolbar" style="margin:0"><h2 style="margin:0">Primeros pasos</h2><span class="sp"></span><span class="small muted">${done} de ${steps.length}</span><button class="btn sm ghost" onclick="DB.settings.onbHidden=true;save();render()">Ocultar</button></div>
@@ -665,19 +739,21 @@ VIEWS.panel = () => {
   const exV = act.filter(x => x.i.st === 'VENCIDO'), exP = act.filter(x => x.i.st === 'PENDIENTE'), exPr = act.filter(x => x.i.st === 'PRÓXIMO');
   const bot = DB.items.map(it => ({ it, i: itemInfo(it, en) })).filter(x => x.i.st !== 'OK');
   const acc = DB.accidentes.map(x => ({ x, i: accInfo(x) })).filter(y => y.i.st !== 'AVISADO');
-  const rein = reintegrosPendientes(), ret = retirosPendientes();
+  const rein = reintegrosPendientes(), ret = retirosPendientes(), cpu = cambiosPuestoPendientes();
   const k = (v, l, cls, href) => `<div class="kpi ${v ? cls : 'ok'} ${href ? 'link' : ''}" ${href ? `onclick="location.hash='${href}'"` : ''}><div class="v">${v}</div><div class="l">${l}</div></div>`;
   let banner = '';
   if (DB.draft) banner += `<div class="alert amb">📝 Hay una atención sin terminar de <b>${esc(wname(DB.draft.data.ced))}</b> (${fdt(DB.draft.t)}, ${esc(DB.draft.u)}). <button class="btn sm primary" onclick="resumeDraft()">Continuar</button> <button class="btn sm" onclick="if(confirm('¿Descartar el borrador?')){DB.draft=null;save();render()}">Descartar</button></div>`;
   if (backupDirSet && !backupDirOK) banner += `<div class="alert amb">💾 El respaldo automático está en pausa. <button class="btn sm" onclick="enableBackupPermission().then(render)">Activar respaldo automático</button></div>`;
   else { const lastB = [DB.settings.lastBackup, DB.settings.lastAutoBackup].filter(Boolean).sort().pop(); if (DB.workers.length && (!lastB || diffDays(t, lastB) > 7)) banner += `<div class="alert amb">💾 ${lastB ? 'Último respaldo: ' + fd(lastB) + '.' : 'Aún no hay respaldos.'} <a href="#" onclick="manualBackup();return false">Descargar un respaldo ahora</a>${'showDirectoryPicker' in window ? ' o <a href="#/ajustes">configurar el respaldo automático</a>' : ''}.</div>`; }
+  if (nominaDue()) banner += `<div class="alert blu">👥 Toca actualizar la nómina (${+DB.settings.nominaFreq === 7 ? 'semanal' : 'quincenal'})${DB.settings.nominaLast ? '; la última fue el ' + fd(DB.settings.nominaLast) : ''}. Así se detectan ingresos, salidas y cambios de puesto. <button class="btn sm primary" onclick="nominaUpdate()">Actualizar nómina</button></div>`;
   for (const y of acc) banner += `<div class="alert ${y.i.st === 'AVISO PENDIENTE' ? 'amb' : 'red'}">⚠️ <b>Aviso al IESS ${y.i.d < 0 ? 'VENCIDO' : 'vence en ' + y.i.d + ' día(s)'}</b>: ${esc(y.x.tipo)} de ${esc(wname(y.x.ced))} del ${fd(y.x.fecha)} (límite ${fd(y.i.lim)}). <a href="#/accidentes">Registrar aviso</a></div>`;
   const tasks = [];
   rein.forEach(r => tasks.push(`<div class="tline"><div style="flex:1">${wlink(r.w.ced)}<div class="small muted">Evaluación de <b>reintegro</b>: volvió tras ${r.dias} días de reposo (hasta ${fd(r.a.fin)})</div></div><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Reintegro"})'>Evaluar</button></div>`));
   ret.forEach(r => tasks.push(`<div class="tline"><div style="flex:1">${wlink(r.w.ced)}<div class="small muted">Evaluación de <b>retiro</b>: salió el ${fd(r.w.fechaSalida)} · sugerido hasta ${fd(r.lim)}</div></div><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Retiro"})'>Evaluar</button></div>`));
+  cpu.forEach(w => tasks.push(`<div class="tline"><div style="flex:1">${wlink(w.ced)}<div class="small muted">Evaluación por <b>cambio de puesto</b>: ${esc(w.cambioPuesto.de)} → ${esc(w.cambioPuesto.a)} (${fd(w.cambioPuesto.fecha)})</div></div><button class="btn sm primary" onclick='formExamen({ced:${J(w.ced)},tipo:"Especial",motivo:${J('Cambio de puesto: ' + w.cambioPuesto.de + ' → ' + w.cambioPuesto.a)}})'>Evaluar</button><button class="btn sm ghost" onclick='omitCambio(${J(w.ced)})' title="No requiere evaluación">No requiere</button></div>`));
   segs.slice(0, 8).forEach(x => tasks.push(`<div class="tline"><div style="flex:1">${wlink(x.s.ced)}<div class="small muted">${esc(x.s.tipo)} · ${esc(x.s.condicion || '')} · control ${fd(x.i.prox)} ${badge(x.i.st)}</div></div><button class="btn sm" onclick='formCita({ced:${J(x.s.ced)},tipo:"Control de seguimiento",motivo:${J('Control: ' + (x.s.condicion || x.s.tipo))}})'>Agendar</button></div>`));
   return `<h1>Hola, ${esc(CUR.name.split(' ').slice(0, 2).join(' '))}</h1><p class="sub">${esc(longDate(t))}</p>${banner}${onboarding()}
-  <div class="kpis">${k(hoy.filter(c => c.estado === 'Programada').length, 'Citas pendientes hoy', 'amb', '#/agenda')}${k(sinAct.length, 'Citas pasadas sin actualizar', 'red', '#/agenda/pendientes')}${k(segs.filter(x => x.i.st === 'VENCIDO').length, 'Seguimientos vencidos', 'red', '#/seguimiento')}${k(exV.length + exP.length, 'Evaluaciones periódicas vencidas o pendientes', 'red', '#/examenes')}${k(rein.length + ret.length, 'Reintegros / retiros por evaluar', 'amb', '#/examenes')}${k(acc.length, 'Avisos IESS pendientes', 'red', '#/accidentes')}${k(bot.length, 'Alertas de botiquín', 'red', '#/botiquin')}</div>
+  <div class="kpis">${k(hoy.filter(c => c.estado === 'Programada').length, 'Citas pendientes hoy', 'amb', '#/agenda')}${k(sinAct.length, 'Citas pasadas sin actualizar', 'red', '#/agenda/pendientes')}${k(segs.filter(x => x.i.st === 'VENCIDO').length, 'Seguimientos vencidos', 'red', '#/seguimiento')}${k(exV.length + exP.length, 'Evaluaciones periódicas vencidas o pendientes', 'red', '#/examenes')}${k(rein.length + ret.length + cpu.length, 'Reintegros, retiros y cambios de puesto por evaluar', 'amb', '#/examenes')}${k(acc.length, 'Avisos IESS pendientes', 'red', '#/accidentes')}${k(bot.length, 'Alertas de botiquín', 'red', '#/botiquin')}</div>
   <div class="row"><div class="col" style="flex:1.4">
     <div class="card"><div class="toolbar"><h2 style="margin:0">Citas de hoy</h2><span class="sp"></span><button class="btn primary" onclick="formAtencion({})">+ Atención sin cita</button><button class="btn" onclick="formCita({})">+ Cita</button></div>
     ${tbl(['Hora', 'Trabajador', 'Motivo', 'Estado', ''], hoy.map(c => `<tr><td class="nowrap"><b>${esc(c.hora || '—')}</b></td><td>${wlink(c.ced)}<div class="small muted">${esc((W(c.ced) || {}).cargo || '')} · ${esc((W(c.ced) || {}).agencia || '')}</div></td><td>${esc(c.tipo)}<div class="small muted">${esc(c.motivo || '')}${c.atiende ? ' · ' + esc(c.atiende) : ''}</div></td><td>${badge(c.estado)}</td><td class="nowrap">${citaActions(c)}</td></tr>`), 'No hay citas para hoy')}
@@ -743,8 +819,8 @@ VIEWS.trabajadores = () => {
   <div class="toolbar"><input id="tq" placeholder="Buscar por nombre, cédula o cargo" value="${esc(TSTATE.q)}" style="width:300px" oninput="TSTATE.q=this.value;clearTimeout(window._tq);window._tq=setTimeout(()=>{render();const e=$('#tq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)">
    <select onchange="TSTATE.ag=this.value;render()"><option value="">Todas las agencias</option>${DB.settings.agencias.map(a => `<option ${a === TSTATE.ag ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>
    <select onchange="TSTATE.est=this.value;render()">${['Activo', 'Inactivo', ''].map(s => `<option value="${s}" ${s === TSTATE.est ? 'selected' : ''}>${s || 'Todos'}</option>`).join('')}</select>
-   <span class="sp"></span><button class="btn" onclick="formImport()">📥 Importar desde Excel</button><button class="btn primary" onclick="formWorker()">+ Nuevo trabajador</button></div>
-  ${tbl(['Cédula', 'Nombre', 'Cargo', 'Agencia', 'Edad', 'Atenciones', 'Evaluación', 'Seguim.'], list.map(w => { const ei = examInfo(w, em); return `<tr class="click" onclick="location.hash='#/ficha/${esc(w.ced)}'"><td class="nowrap">${esc(w.ced)}</td><td><b>${esc(w.nombre)}</b>${hasAlg(w) ? ' <span class="b red">⚠ alergia</span>' : ''}</td><td class="small">${esc(w.cargo || '')}</td><td class="small">${esc(w.agencia || '')}</td><td>${age(w.fnac)}</td><td>${nat.get(w.ced) || ''}</td><td>${badge(ei.st)}</td><td>${segA.get(w.ced) ? `<span class="b blu">${segA.get(w.ced)}</span>` : ''}</td></tr>`; }), DB.workers.length ? 'Ningún resultado' : 'Aún no hay trabajadores. Use “Importar desde Excel”.')}
+   <span class="sp"></span><button class="btn" onclick="nominaUpdate()">🔄 Actualizar nómina</button><button class="btn" onclick="formImport()">📥 Cargar desde Excel</button><button class="btn primary" onclick="formWorker()">+ Nuevo trabajador</button></div>
+  ${tbl(['Cédula', 'Nombre', 'Cargo', 'Agencia', 'Edad', 'Atenciones', 'Evaluación', 'Seguim.'], list.map(w => { const ei = examInfo(w, em); return `<tr class="click" onclick="location.hash='#/ficha/${esc(w.ced)}'"><td class="nowrap">${esc(w.ced)}</td><td><b>${esc(w.nombre)}</b>${hasAlg(w) ? ' <span class="b red">⚠ alergia</span>' : ''}</td><td class="small">${esc(w.cargo || '')}</td><td class="small">${esc(w.agencia || '')}</td><td>${age(w.fnac)}</td><td>${nat.get(w.ced) || ''}</td><td>${badge(ei.st)}</td><td>${segA.get(w.ced) ? `<span class="b blu">${segA.get(w.ced)}</span>` : ''}</td></tr>`; }), DB.workers.length ? 'Ningún resultado' : 'Aún no hay trabajadores. Use “Cargar desde Excel”.')}
   ${total > 300 ? `<p class="small muted">Mostrando 300 de ${total}. Use la búsqueda para encontrar más.</p>` : ''}`;
 };
 function workerFields(isEdit) {
@@ -800,53 +876,146 @@ function anyDate(v) {
   if (/^\d{5}(\.\d+)?$/.test(v)) { const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
   return '';
 }
-const IMPCOLS = [['ced', /c[eé]dula|identificaci|^c\.?i\.?$|documento/i], ['apellidos', /^apellidos?$/i], ['nombres', /^nombres?$/i], ['nombre', /nombre|apellido|empleado|colaborador|trabajador/i], ['sexo', /sexo|g[eé]nero/i], ['fnac', /nacimiento|f\.? ?nac/i], ['cargo', /cargo|puesto/i], ['area', /[aá]rea|departamento|unidad/i], ['agencia', /agencia|sucursal|oficina|sede/i], ['fingreso', /ingreso|contrataci/i], ['sangre', /sangre|grupo/i], ['telefono', /tel[eé]fono|celular|m[oó]vil/i], ['alergias', /alergi/i]];
-let IMPROWS = null;
-function formImport() {
-  modal('Importar trabajadores desde Excel', `
-   <div class="alert blu"><b>Cómo hacerlo:</b> en Excel seleccione la tabla <b>con la fila de títulos</b>, cópiela y péguela abajo. También puede cargar un archivo CSV.<br>
-   Se reconocen por su título: <b>Cédula</b>, <b>Nombre</b> (o Apellidos + Nombres), Sexo, Fecha de nacimiento, Cargo, Área, Agencia, Fecha de ingreso, Tipo de sangre, Teléfono, Alergias.<br>
-   Si una cédula ya existe, se <b>actualizan</b> sus datos (no se duplica).</div>
-   <textarea id="imptext" rows="9" placeholder="Pegue aquí desde Excel…" oninput="previewImport()"></textarea>
-   <div class="toolbar" style="margin-top:8px"><button class="btn" onclick="pickFile('.csv,.txt',t=>{$('#imptext').value=t;previewImport()})">📄 Cargar archivo CSV</button></div>
-   <div id="impprev"></div>`, `<button class="btn" onclick="closeModal(true)">Cancelar</button><button class="btn primary" id="impbtn" disabled onclick="doImport()">Importar</button>`, 'wide');
+const IMPCOLS = [['ced', /c[eé]dula|identificaci|^c\.?i\.?$|documento/i], ['apellidos', /^apellidos?$/i], ['nombres', /^nombres?$/i], ['nombre', /nombre|apellido|empleado|colaborador|trabajador/i], ['sexo', /sexo|g[eé]nero/i], ['fnac', /nacimiento|f\.? ?nac/i], ['cargo', /cargo|puesto/i], ['area', /[aá]rea|departamento|unidad/i], ['agencia', /agencia|sucursal|oficina|sede/i], ['fechaSalida', /salida|cese|desvinculaci|fecha.*(baja|retiro)/i], ['fingreso', /ingreso|contrataci/i], ['estado', /^estado|situaci/i], ['sangre', /sangre|grupo/i], ['telefono', /tel[eé]fono|celular|m[oó]vil/i], ['alergias', /alergi/i]];
+let IMPROWS = null, IMPSRC = null, IMPNAME = '', IMPDIFF = null;
+function formImport(sync) {
+  IMPSRC = null; IMPNAME = ''; IMPROWS = null; IMPDIFF = null;
+  const fs = 'showOpenFilePicker' in window;
+  modal(sync ? 'Actualizar nómina del banco' : 'Cargar trabajadores', `
+   <div class="alert blu"><b>Opción 1:</b> cargue el <b>archivo de Excel (.xlsx) o CSV</b> que envía Talento Humano.<br><b>Opción 2:</b> en Excel seleccione la tabla <b>con la fila de títulos</b>, cópiela y péguela abajo.<br>
+   Se reconocen por su título: <b>Cédula</b>, <b>Nombre</b> (o Apellidos + Nombres), Sexo, Fecha de nacimiento, Cargo, Área, Agencia, Fecha de ingreso, Fecha de salida, Estado, Tipo de sangre, Teléfono. Si una cédula ya existe, se <b>actualizan</b> sus datos.</div>
+   <div class="toolbar"><button class="btn primary" onclick="pickRaw('.xlsx,.csv,.txt',loadImportFile)">📄 Elegir archivo Excel o CSV</button>${fs ? `<button class="btn" onclick="linkNominaFile()" title="El sistema vuelve a leer el mismo archivo en cada actualización">🔗 Vincular archivo de nómina</button>` : ''}<span id="impfile" class="small"></span></div>
+   <textarea id="imptext" rows="5" placeholder="…o pegue aquí desde Excel" oninput="IMPSRC=parseDelimited(this.value);IMPNAME='';$('#impfile').textContent='';previewImport()"></textarea>
+   <div class="toolbar" style="margin-top:8px"><label class="chk"><input type="checkbox" id="impsync" ${sync ? 'checked' : ''} onchange="previewImport()"><span>Es la <b>nómina completa</b>: detectar salidas (quienes ya no aparecen)</span></label>
+    <span class="sp"></span><label class="small">Actualizar cada <select id="impfreq" style="width:auto"><option value="7" ${+DB.settings.nominaFreq === 7 ? 'selected' : ''}>semana</option><option value="15" ${+DB.settings.nominaFreq !== 7 ? 'selected' : ''}>quincena</option></select></label></div>
+   <div id="impprev"></div>`, `<button class="btn" onclick="closeModal(true)">Cancelar</button><button class="btn primary" id="impbtn" disabled onclick="doImport()">Aplicar</button>`, 'wide');
 }
 function pickFile(accept, cb) {
   const fi = $('#filein'); fi.value = ''; fi.accept = accept;
   fi.onchange = () => { const f = fi.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => cb(r.result, f); r.readAsText(f, 'utf-8'); };
   fi.click();
 }
+function pickRaw(accept, cb) { const fi = $('#filein'); fi.value = ''; fi.accept = accept; fi.onchange = () => { const f = fi.files[0]; if (f) cb(f); }; fi.click(); }
+// --- lector de .xlsx sin librerías (ZIP + XML) ---
+function unzip(buf) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('El archivo no es un Excel (.xlsx) válido.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const files = {};
+  for (let i = 0; i < n; i++) { const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true); files[td.decode(new Uint8Array(buf, p + 46, nl))] = { method, csize, off }; p += 46 + nl + xl + cl; }
+  return { async get(name) { const f = files[name]; if (!f) return null; const ln = dv.getUint16(f.off + 26, true), lx = dv.getUint16(f.off + 28, true); const data = new Uint8Array(buf, f.off + 30 + ln + lx, f.csize); if (f.method === 0) return td.decode(data); const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(); return td.decode(out); } };
+}
+async function readXlsx(buf) {
+  if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador no puede leer .xlsx. Guarde el archivo como CSV y cárguelo de nuevo.');
+  const z = unzip(buf); const X = t => new DOMParser().parseFromString(t, 'application/xml'); const T = (d, n) => [...d.getElementsByTagNameNS('*', n)];
+  let sheet = 'xl/worksheets/sheet1.xml';
+  try { const wb = X(await z.get('xl/workbook.xml')); const sh = T(wb, 'sheet')[0]; const rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id'); const rel = T(X(await z.get('xl/_rels/workbook.xml.rels')), 'Relationship').find(r => r.getAttribute('Id') === rid); if (rel) { const tg = rel.getAttribute('Target'); sheet = tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''); } } catch (e) {}
+  const sst = await z.get('xl/sharedStrings.xml'); const ss = sst ? T(X(sst), 'si').map(si => T(si, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('')) : [];
+  const sx = await z.get(sheet); if (!sx) throw new Error('No se encontró la primera hoja del archivo.');
+  const rows = [];
+  for (const r of T(X(sx), 'row')) {
+    const out = []; let ci = 0;
+    for (const c of T(r, 'c')) {
+      const ref = c.getAttribute('r'); if (ref) { ci = 0; for (const ch of ref.match(/^[A-Z]+/)[0]) ci = ci * 26 + ch.charCodeAt(0) - 64; ci--; }
+      const t = c.getAttribute('t'), v = (T(c, 'v')[0] || {}).textContent;
+      out[ci] = t === 's' ? (ss[+v] ?? '') : t === 'inlineStr' ? T(c, 't').map(x => x.textContent).join('') : (v ?? ''); ci++;
+    }
+    rows.push(Array.from(out, x => x == null ? '' : String(x)));
+  }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+async function readTable(file) {
+  const buf = await file.arrayBuffer(); const h = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  if (h[0] === 0x50 && h[1] === 0x4b) return readXlsx(buf);
+  if (h[0] === 0xd0 && h[1] === 0xcf) throw new Error('Es un Excel antiguo (.xls). Ábralo en Excel y guárdelo como .xlsx o CSV.');
+  let txt = td.decode(buf); if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf);
+  return parseDelimited(txt);
+}
+async function loadImportFile(f) {
+  try { IMPSRC = await readTable(f); IMPNAME = f.name; $('#impfile').innerHTML = `📄 <b>${esc(f.name)}</b> · ${IMPSRC.length} filas`; $('#imptext').value = ''; previewImport(); }
+  catch (e) { $('#impprev').innerHTML = `<div class="alert red">${esc(e.message)}</div>`; }
+}
+async function linkNominaFile() {
+  try {
+    const [h] = await window.showOpenFilePicker({ types: [{ description: 'Nómina (Excel o CSV)', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'], 'text/csv': ['.csv', '.txt'] } }] });
+    await kvSet('nominaFile', h); log('Vinculó archivo de nómina', h.name); save(); toast('Archivo vinculado: ' + h.name + '. En cada actualización se leerá de nuevo.', 'ok');
+    $('#impsync').checked = true; await loadImportFile(await h.getFile());
+  } catch (e) { if (e.name !== 'AbortError') toast('No se pudo vincular: ' + e.message, 'err'); }
+}
+async function nominaUpdate() {
+  let h = null; try { h = await kvGet('nominaFile'); } catch (e) {}
+  formImport(true);
+  if (h) {
+    try { let p = await h.queryPermission({ mode: 'read' }); if (p !== 'granted') p = await h.requestPermission({ mode: 'read' }); if (p === 'granted') { await loadImportFile(await h.getFile()); return; } }
+    catch (e) { toast('No se pudo leer el archivo vinculado (' + e.message + '). Elíjalo de nuevo.', 'err'); }
+  }
+}
 function previewImport() {
-  const rows = parseDelimited($('#imptext').value); const out = $('#impprev'); IMPROWS = null; $('#impbtn').disabled = true;
+  const out = $('#impprev'); IMPROWS = null; IMPDIFF = null; $('#impbtn').disabled = true;
+  let rows = IMPSRC || [];
+  let hi = rows.slice(0, 15).findIndex(r => r.some(h => IMPCOLS[0][1].test(String(h).trim())) && r.some(h => /nombre|apellido|empleado|colaborador|trabajador/i.test(String(h))));
+  rows = rows.slice(Math.max(0, hi));
   if (rows.length < 2) { out.innerHTML = rows.length ? '<p class="muted">Falta al menos una fila de datos además de los títulos.</p>' : ''; return; }
-  const head = rows[0].map(h => h.trim()); const map = {};
+  const head = rows[0].map(h => String(h).trim()); const map = {};
   head.forEach((h, i) => { for (const [k, re] of IMPCOLS) if (map[k] == null && re.test(h)) { map[k] = i; break; } });
   if (map.ced == null || (map.nombre == null && map.apellidos == null && map.nombres == null)) { out.innerHTML = `<div class="alert red">No encuentro las columnas <b>Cédula</b> y <b>Nombre</b> en los títulos: ${esc(head.join(' | '))}</div>`; return; }
-  const g = (r, k) => map[k] != null ? (r[map[k]] || '').trim() : '';
+  const g = (r, k) => map[k] != null ? String(r[map[k]] || '').trim() : '';
   const recs = [], bad = [];
   for (const r of rows.slice(1)) {
     let c = g(r, 'ced').replace(/\D/g, ''); if (c.length === 9) c = '0' + c;
     const nombre = (map.apellidos != null || map.nombres != null) ? [g(r, 'apellidos'), g(r, 'nombres')].filter(Boolean).join(' ') || g(r, 'nombre') : g(r, 'nombre');
     if (c.length !== 10 || !nombre) { bad.push(r.join(' ')); continue; }
-    const sx = g(r, 'sexo').toLowerCase();
-    recs.push({ ced: c, nombre: nombre.replace(/\s+/g, ' '), sexo: /^mujer|^f/.test(sx) ? 'Mujer' : /^hombre|^m|^h/.test(sx) ? 'Hombre' : '', fnac: anyDate(g(r, 'fnac')), cargo: g(r, 'cargo'), area: g(r, 'area'), agencia: g(r, 'agencia'), fingreso: anyDate(g(r, 'fingreso')), sangre: g(r, 'sangre').toUpperCase().replace(/\s/g, ''), telefono: g(r, 'telefono'), alergias: g(r, 'alergias') });
+    const sx = g(r, 'sexo').toLowerCase(); const fs = anyDate(g(r, 'fechaSalida'));
+    recs.push({ ced: c, nombre: nombre.replace(/\s+/g, ' '), sexo: /^mujer|^f/.test(sx) ? 'Mujer' : /^hombre|^m|^h/.test(sx) ? 'Hombre' : '', fnac: anyDate(g(r, 'fnac')), cargo: g(r, 'cargo'), area: g(r, 'area'), agencia: g(r, 'agencia'), fingreso: anyDate(g(r, 'fingreso')), fechaSalida: fs, sangre: g(r, 'sangre').toUpperCase().replace(/\s/g, ''), telefono: g(r, 'telefono'), alergias: g(r, 'alergias'), _baja: !!fs || /inactiv|retir|cesa|desvinc|baja|renunc|liquid/i.test(g(r, 'estado')) });
   }
-  IMPROWS = recs; const nuevos = recs.filter(x => !W(x.ced)).length; const invalid = recs.filter(x => !validCedula(x.ced)).length;
+  const sync = $('#impsync').checked; const seen = new Set(recs.map(x => x.ced));
+  const cambios = [], reing = [];
+  for (const x of recs) { const w = W(x.ced); if (!w) continue;
+    if (sync && w.estado === 'Inactivo' && !x._baja) reing.push(w);
+    const ch = []; for (const [k, l] of [['cargo', 'Cargo'], ['agencia', 'Agencia'], ['area', 'Área']]) if (x[k] && w[k] && x[k] !== w[k]) ch.push(`${l}: ${w[k]} → ${x[k]}`);
+    if (ch.length) cambios.push({ w, ch }); }
+  const active = DB.workers.filter(w => !w.demo && w.estado !== 'Inactivo');
+  const bajas = sync ? active.filter(w => !seen.has(w.ced)) : [];
+  const salidasArchivo = recs.filter(x => x._baja && W(x.ced) && W(x.ced).estado !== 'Inactivo');
+  const suspicious = sync && active.length >= 10 && bajas.length > active.length * 0.2;
+  IMPROWS = recs; IMPDIFF = { cambios, reing, bajas };
+  const nuevos = recs.filter(x => !W(x.ced)); const invalid = recs.filter(x => !validCedula(x.ced)).length;
   const newAg = [...new Set(recs.map(x => x.agencia).filter(a => a && !DB.settings.agencias.includes(a)))];
-  out.innerHTML = `<div class="alert ${bad.length ? 'amb' : 'blu'}" style="margin-top:10px">Columnas detectadas: ${Object.keys(map).map(k => `<b>${k}</b>←"${esc(head[map[k]])}"`).join(', ')}<br>
-   <b>${recs.length}</b> trabajadores válidos: <b>${nuevos}</b> nuevos y <b>${recs.length - nuevos}</b> a actualizar.${bad.length ? ` ${bad.length} fila(s) se omitirán (cédula o nombre inválido).` : ''}${invalid ? ` ${invalid} cédula(s) no pasan el dígito verificador (se importan igual; revíselas).` : ''}${newAg.length ? `<br>Agencias nuevas que se agregarán: ${esc(newAg.join(', '))}` : ''}</div>
-   ${tbl(['Cédula', 'Nombre', 'Sexo', 'Nacimiento', 'Cargo', 'Agencia'], recs.slice(0, 5).map(x => `<tr><td>${esc(x.ced)}</td><td>${esc(x.nombre)}</td><td>${esc(x.sexo)}</td><td>${fd(x.fnac)}</td><td>${esc(x.cargo)}</td><td>${esc(x.agencia)}</td></tr>`))}<p class="small muted">Vista previa de las primeras 5 filas.</p>`;
+  const list = (arr, f) => `<div class="diff">${arr.slice(0, 300).map(f).join('')}${arr.length > 300 ? `<div class="small muted">… y ${arr.length - 300} más</div>` : ''}</div>`;
+  out.innerHTML = `<div class="alert ${bad.length ? 'amb' : 'blu'}" style="margin-top:10px">${IMPNAME ? `Archivo <b>${esc(IMPNAME)}</b>. ` : ''}Columnas detectadas: ${Object.keys(map).map(k => `<b>${k}</b>←"${esc(head[map[k]])}"`).join(', ')}<br>
+   <b>${recs.length}</b> personas válidas: <b>${nuevos.length}</b> nuevas y <b>${recs.length - nuevos.length}</b> a actualizar.${bad.length ? ` ${bad.length} fila(s) se omitirán (cédula o nombre inválido).` : ''}${invalid ? ` ${invalid} cédula(s) no pasan el dígito verificador (se cargan igual; revíselas).` : ''}${newAg.length ? `<br>Agencias nuevas que se agregarán: ${esc(newAg.join(', '))}` : ''}</div>
+   ${nuevos.length ? `<h3 style="margin:10px 0 0;font-size:14px">🆕 Ingresos (${nuevos.length}) <span class="small muted">· quedarán con evaluación pre-ocupacional pendiente</span></h3>${list(nuevos, x => `<div class="small">${esc(x.ced)} · ${esc(x.nombre)} · ${esc(x.cargo)}</div>`)}` : ''}
+   ${cambios.length ? `<h3 style="margin:10px 0 0;font-size:14px">🔁 Cambios de cargo, agencia o área (${cambios.length}) <span class="small muted">· los cambios de cargo quedan como pendientes de evaluación</span></h3>${list(cambios, c => `<div class="small"><b>${esc(c.w.nombre)}</b>: ${esc(c.ch.join(' · '))}</div>`)}` : ''}
+   ${reing.length ? `<h3 style="margin:10px 0 0;font-size:14px">↩️ Reingresos (${reing.length}) <span class="small muted">· estaban inactivos y vuelven a aparecer</span></h3>${list(reing, w => `<div class="small">${esc(w.nombre)}</div>`)}` : ''}
+   ${salidasArchivo.length ? `<h3 style="margin:10px 0 0;font-size:14px">🚪 Salidas indicadas en el archivo (${salidasArchivo.length})</h3>${list(salidasArchivo, x => `<div class="small">${esc(x.nombre)}${x.fechaSalida ? ' · ' + fd(x.fechaSalida) : ''}</div>`)}` : ''}
+   ${bajas.length ? `<h3 style="margin:10px 0 0;font-size:14px">🚪 Ya no aparecen en la nómina (${bajas.length}) <span class="small muted">· marque quiénes salieron del banco</span></h3>
+     ${suspicious ? `<div class="alert red">Son ${bajas.length} de ${active.length} personas activas. ¿Seguro que el archivo es la nómina <b>completa</b>? Por precaución no se marcó a nadie.</div>` : ''}
+     <div class="toolbar" style="margin:4px 0"><label class="small">Fecha de salida: <input type="date" id="impsal" value="${today()}" style="width:auto"></label><a href="#" class="small" onclick="$$('.impbaja').forEach(i=>i.checked=true);return false">Marcar todos</a><a href="#" class="small" onclick="$$('.impbaja').forEach(i=>i.checked=false);return false">Ninguno</a></div>
+     ${list(bajas, w => `<label class="small"><input type="checkbox" class="impbaja" value="${esc(w.ced)}" ${suspicious ? '' : 'checked'}> ${esc(w.ced)} · ${esc(w.nombre)} · ${esc(w.cargo || '')} · ${esc(w.agencia || '')}</label>`)}
+     <p class="small muted">Quedarán como <b>Inactivos</b> (su historia clínica se conserva) y el sistema le recordará la <b>evaluación de retiro</b>.</p>` : (sync ? '<p class="small muted">Nadie dejó de aparecer en la nómina.</p>' : '')}`;
   $('#impbtn').disabled = !recs.length;
 }
 async function doImport() {
-  if (!IMPROWS) return; let n = 0, u = 0;
-  for (const r of IMPROWS) {
+  if (!IMPROWS) return; let n = 0, u = 0, sal = 0, rein = 0, cp = 0; const t = today();
+  const sync = $('#impsync').checked, fsal = ($('#impsal') || {}).value || t;
+  for (const r0 of IMPROWS) {
+    const r = Object.assign({}, r0); const baja = r._baja; delete r._baja;
     const ex = W(r.ced);
-    if (ex) { for (const k of Object.keys(r)) if (r[k]) ex[k] = r[k]; u++; }
-    else { const nw = Object.assign({ estado: 'Activo', discapacidad: '', antecedentes: '', contacto: '' }, r); DB.workers.push(nw); wmap().set(r.ced, nw); n++; }
+    if (ex) {
+      if (r.cargo && ex.cargo && r.cargo !== ex.cargo && !baja) { ex.cambioPuesto = { fecha: t, de: ex.cargo, a: r.cargo }; cp++; }
+      for (const k of Object.keys(r)) if (r[k]) ex[k] = r[k];
+      if (baja && ex.estado !== 'Inactivo') { ex.estado = 'Inactivo'; ex.fechaSalida = r.fechaSalida || ex.fechaSalida || fsal; sal++; }
+      u++;
+    } else { const nw = Object.assign({ estado: baja ? 'Inactivo' : 'Activo', discapacidad: '', antecedentes: '', contacto: '' }, r); if (baja && !nw.fechaSalida) nw.fechaSalida = fsal; DB.workers.push(nw); wmap().set(r.ced, nw); n++; }
     for (const [k, lst] of [['agencia', 'agencias'], ['cargo', 'cargos'], ['area', 'areas']]) if (r[k] && !DB.settings[lst].includes(r[k])) DB.settings[lst].push(r[k]);
   }
-  log('Importó trabajadores', `${n} nuevos, ${u} actualizados`); await save(); closeModal(true); render(); toast(`Importación lista: ${n} nuevos, ${u} actualizados`, 'ok');
+  if (sync && IMPDIFF) {
+    for (const w of IMPDIFF.reing) { w.estado = 'Activo'; w.fechaSalida = ''; rein++; }
+    for (const i of $$('.impbaja:checked')) { const w = W(i.value); if (w && w.estado !== 'Inactivo') { w.estado = 'Inactivo'; w.fechaSalida = fsal; sal++; } }
+    DB.settings.nominaLast = t;
+  }
+  DB.settings.nominaFreq = +$('#impfreq').value || 15;
+  const msg = `${n} ingresos, ${u} actualizados, ${sal} salidas, ${rein} reingresos, ${cp} cambios de cargo`;
+  log(sync ? 'Actualizó nómina' : 'Cargó trabajadores', (IMPNAME ? IMPNAME + ': ' : '') + msg); await save(); closeModal(true); render(); toast('Listo: ' + msg, 'ok');
 }
 
 // ---------- FICHA ----------
@@ -1043,13 +1212,13 @@ function formSeg(o) {
 // ---------- EVALUACIONES OCUPACIONALES ----------
 VIEWS.examenes = () => {
   const em = examMap();
-  const rein = reintegrosPendientes(), ret = retirosPendientes();
+  const rein = reintegrosPendientes(), ret = retirosPendientes(), cpu = cambiosPuestoPendientes();
   const tabs = `<div class="tabs"><a class="${EXTAB === 'pend' ? 'on' : ''}" onclick="EXTAB='pend';render()">Pendientes</a><a class="${EXTAB === 'todos' ? 'on' : ''}" onclick="EXTAB='todos';render()">Estado de todos los activos</a><a class="${EXTAB === 'registro' ? 'on' : ''}" onclick="EXTAB='registro';render()">Registro (${EXS().length})</a></div>`;
   let body;
   if (EXTAB !== 'registro') {
     const ord = { 'VENCIDO': 0, 'PENDIENTE': 1, 'PRÓXIMO': 2, 'AL DÍA': 3 };
     const list = DB.workers.filter(w => w.estado !== 'Inactivo').map(w => ({ w, i: examInfo(w, em) })).filter(x => EXTAB === 'todos' || x.i.st !== 'AL DÍA').sort((a, b) => ord[a.i.st] - ord[b.i.st] || (a.i.dias || 0) - (b.i.dias || 0));
-    const special = EXTAB === 'pend' && (rein.length || ret.length) ? `<div class="card"><h2>Reintegros y retiros por evaluar</h2>${tbl(['Tipo', 'Trabajador', 'Motivo', ''], rein.map(r => `<tr><td>${badge('Reintegro')}</td><td>${wlink(r.w.ced)}</td><td class="small">Reposo de ${r.dias} días (${fd(r.a.inicio)}–${fd(r.a.fin)}) · ${esc(r.a.origen)}</td><td class="nowrap"><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Reintegro"})'>Evaluar</button> <button class="btn sm ghost" onclick='omitReint(${J(r.a.id)})' title="No requiere">No requiere</button></td></tr>`).concat(ret.map(r => `<tr><td>${badge('Retiro')}</td><td>${wlink(r.w.ced)}</td><td class="small">Salida ${fd(r.w.fechaSalida)} · sugerido hasta ${fd(r.lim)}</td><td><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Retiro"})'>Evaluar</button></td></tr>`)))}<p class="small muted">Reintegro: se sugiere tras un reposo de ${P().reintegroDias} días o más. Retiro: ${P().retiroDias} días tras la salida. Ambos plazos se ajustan en Ajustes.</p></div>` : '';
+    const special = EXTAB === 'pend' && (rein.length || ret.length || cpu.length) ? `<div class="card"><h2>Reintegros, retiros y cambios de puesto por evaluar</h2>${tbl(['Tipo', 'Trabajador', 'Motivo', ''], rein.map(r => `<tr><td>${badge('Reintegro')}</td><td>${wlink(r.w.ced)}</td><td class="small">Reposo de ${r.dias} días (${fd(r.a.inicio)}–${fd(r.a.fin)}) · ${esc(r.a.origen)}</td><td class="nowrap"><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Reintegro"})'>Evaluar</button> <button class="btn sm ghost" onclick='omitReint(${J(r.a.id)})' title="No requiere">No requiere</button></td></tr>`).concat(ret.map(r => `<tr><td>${badge('Retiro')}</td><td>${wlink(r.w.ced)}</td><td class="small">Salida ${fd(r.w.fechaSalida)} · sugerido hasta ${fd(r.lim)}</td><td><button class="btn sm primary" onclick='formExamen({ced:${J(r.w.ced)},tipo:"Retiro"})'>Evaluar</button></td></tr>`)).concat(cpu.map(w => `<tr><td>${badge('Cambio de puesto')}</td><td>${wlink(w.ced)}</td><td class="small">${esc(w.cambioPuesto.de)} → ${esc(w.cambioPuesto.a)} (${fd(w.cambioPuesto.fecha)})</td><td class="nowrap"><button class="btn sm primary" onclick='formExamen({ced:${J(w.ced)},tipo:"Especial",motivo:${J('Cambio de puesto: ' + w.cambioPuesto.de + ' → ' + w.cambioPuesto.a)}})'>Evaluar</button> <button class="btn sm ghost" onclick='omitCambio(${J(w.ced)})'>No requiere</button></td></tr>`)))}<p class="small muted">Reintegro: se sugiere tras un reposo de ${P().reintegroDias} días o más. Retiro: ${P().retiroDias} días tras la salida. Ambos plazos se ajustan en Ajustes.</p></div>` : '';
     body = `${special}<div class="toolbar"><span class="small muted">Evaluación periódica cada ${P().periodico} días (Ajustes)</span><span class="sp"></span><button class="btn primary" onclick="formExamen({})">+ Nueva evaluación</button></div>
     ${tbl(['Estado', 'Trabajador', 'Cargo', 'Agencia', 'Última evaluación', 'Próxima', ''], list.slice(0, 400).map(({ w, i }) => `<tr><td>${badge(i.st)}</td><td>${wlink(w.ced)}</td><td class="small">${esc(w.cargo || '')}</td><td class="small">${esc(w.agencia || '')}</td><td class="small">${i.last ? fd(i.last.fecha) + ' · ' + esc(i.last.tipo) : '—'}</td><td class="small">${fd(i.prox)}</td><td class="nowrap"><button class="btn sm primary" onclick='formExamen({ced:${J(w.ced)},tipo:${J(i.last ? 'Periódica' : 'Inicio (pre-ocupacional)')}})'>Evaluar</button> <button class="btn sm" onclick='formCita({ced:${J(w.ced)},tipo:"Evaluación ocupacional",motivo:"Evaluación periódica"})'>Agendar</button></td></tr>`), 'Todas las evaluaciones al día ✓')}`;
   } else {
@@ -1058,6 +1227,7 @@ VIEWS.examenes = () => {
   }
   return `<h1>Evaluaciones médicas ocupacionales</h1><p class="sub">Inicio (pre-ocupacional), periódica, reintegro y retiro, con la estructura de la historia clínica ocupacional del MSP.</p>${tabs}${body}`;
 };
+async function omitCambio(ced) { const w = W(ced); if (!w || !confirm('¿Este cambio de puesto no requiere evaluación médica?')) return; w.cambioPuesto.omitido = { t: new Date().toISOString(), u: CUR.name }; log('Omitió evaluación por cambio de puesto', w.nombre, ced); await save(); render(); }
 async function omitReint(id) { const a = DB.ausencias.find(x => x.id === id); if (!a || !confirm('¿Marcar que este reposo no requiere evaluación de reintegro?')) return; a.reintegroOmitido = { t: new Date().toISOString(), u: CUR.name }; log('Omitió evaluación de reintegro', wname(a.ced), a.ced); await save(); render(); }
 let EXCTX = null;
 function examFields(e) {
@@ -1252,8 +1422,8 @@ function exportCSV(kind) {
 
 // ---------- AJUSTES ----------
 VIEWS.ajustes = (arg) => {
-  if (arg === 'usuarios') AJTAB = 'usuarios';
-  const tabs = [['general', 'General'], ['usuarios', 'Usuarios'], ['respaldo', 'Respaldo'], ['bitacora', 'Bitácora'], ['privacidad', 'Privacidad']];
+  if (arg && AJ[arg]) AJTAB = arg;
+  const tabs = [['general', 'General'], ['usuarios', 'Usuarios'], ['respaldo', 'Respaldo'], ['bitacora', 'Bitácora'], ['seguridad', 'Seguridad']];
   const head = `<h1>Ajustes</h1><p class="sub">Configuración del consultorio, usuarios, respaldo y trazabilidad.</p><div class="tabs">${tabs.map(([k, l]) => `<a class="${AJTAB === k ? 'on' : ''}" onclick="AJTAB='${k}';location.hash='#/ajustes';render()">${l}</a>`).join('')}</div>`;
   return head + (AJ[AJTAB] || AJ.general)();
 };
@@ -1276,9 +1446,11 @@ AJ.usuarios = () => `<div class="card"><h2>Usuarios</h2><p class="small muted">C
   ${tbl(['Nombre', 'Cargo', 'Registro', 'Rol', ''], USERS.map(u => { const pr = DB.settings.perfiles[u.id] || {}; return `<tr><td><b>${esc(u.name)}</b>${u.id === CUR.id ? ' <span class="b blu">usted</span>' : ''}</td><td>${esc(pr.cargo || '')}</td><td>${esc(pr.registro || '')}</td><td>${u.role === 'admin' ? 'Administrador' : 'Personal de salud'}</td><td class="nowrap">${u.id === CUR.id ? `<button class="btn sm" onclick="formPassword()">Cambiar mi contraseña</button>` : isAdmin() ? `<button class="btn sm" onclick='resetPass(${J(u.id)})'>Nueva contraseña</button> <button class="btn sm danger" onclick='delUser(${J(u.id)})'>Quitar</button>` : ''}</td></tr>`; }))}
   ${isAdmin() ? `<div class="toolbar" style="margin-top:12px"><button class="btn primary" onclick="formUser()">+ Agregar usuario</button></div>` : '<p class="small muted">Solo un administrador puede agregar usuarios.</p>'}</div>`;
 AJ.respaldo = () => `<div class="card"><h2>Respaldo de la información</h2>
-   <p>Los datos viven en <b>este equipo</b>. Si el equipo se daña, se pierde o se formatea, <b>solo se recuperan con un respaldo</b>. Los respaldos están cifrados: se abren con la contraseña de cualquier usuario.</p>
-   ${'showDirectoryPicker' in window ? `<div class="toolbar"><button class="btn primary" onclick="chooseBackupDir()">📁 Elegir carpeta de respaldo automático</button><span id="bdir" class="small muted"></span></div><p class="small muted">Recomendado: una carpeta de red del banco o OneDrive. Se guarda un archivo por día y se actualiza con cada cambio.</p>` : `<div class="alert amb">En este equipo no hay respaldo automático a carpeta. <b>Descargue un respaldo al menos una vez por semana</b> y guárdelo en Archivos / iCloud Drive o en el correo institucional.</div>`}
-   <div class="toolbar"><button class="btn" onclick="manualBackup()">⬇ Descargar respaldo ahora</button><button class="btn" onclick="restoreFromFile(false)">⬆ Restaurar desde un respaldo…</button></div>
+   <p>Los datos viven en <b>este equipo</b>. Si el equipo se daña, se pierde o se formatea, <b>solo se recuperan con un respaldo guardado en otro lugar</b>. Los respaldos están cifrados: se abren con la contraseña de cualquier usuario o con el código de recuperación.</p>
+   <div class="toolbar"><label>Respaldo programado: <select style="width:auto" onchange="DB.settings.backupFreq=+this.value;log('Cambió frecuencia de respaldo',this.value+' días');save();render()"><option value="1" ${+DB.settings.backupFreq === 1 ? 'selected' : ''}>Diario</option><option value="7" ${+DB.settings.backupFreq !== 1 ? 'selected' : ''}>Semanal</option></select></label>
+    <span class="small muted">${'showDirectoryPicker' in window ? 'Con carpeta configurada se guarda solo; sin carpeta, el sistema le pide descargarlo al ingresar.' : 'Al ingresar, el sistema le pedirá guardar el respaldo en Archivos / iCloud cuando toque.'}</span></div>
+   ${'showDirectoryPicker' in window ? `<div class="toolbar"><button class="btn primary" onclick="chooseBackupDir()">📁 Elegir carpeta de respaldo automático</button><span id="bdir" class="small muted"></span></div><p class="small muted">Recomendado: una carpeta de OneDrive o de red del banco (así el respaldo queda fuera del equipo). Se guarda un archivo por día, se actualiza con cada cambio y se conservan los últimos 30 días más uno por mes.</p>` : `<div class="alert amb">En este equipo no hay respaldo automático a carpeta. <b>Descargue un respaldo al menos una vez por semana</b> y guárdelo en Archivos / iCloud Drive o en el correo institucional.</div>`}
+   <div class="toolbar">${canShareFiles() ? `<button class="btn primary" onclick="shareBackup()">📤 Guardar en Archivos / iCloud…</button>` : ''}<button class="btn" onclick="manualBackup()">⬇ Descargar respaldo ahora</button><button class="btn" onclick="restoreFromFile(false)">⬆ Restaurar / verificar un respaldo…</button></div><p class="small muted">“Verificar” abre el archivo y muestra su contenido sin reemplazar nada: úselo de vez en cuando para comprobar que los respaldos sirven.</p>
    <p class="small muted">Último respaldo manual: ${fd(DB.settings.lastBackup) || 'nunca'} · automático: ${fd(DB.settings.lastAutoBackup) || 'nunca'}</p></div>`;
 let AUDQ = '';
 AJ.bitacora = () => {
@@ -1288,9 +1460,20 @@ AJ.bitacora = () => {
   <div class="toolbar"><input placeholder="Filtrar por usuario, acción o trabajador" value="${esc(AUDQ)}" style="width:320px" onchange="AUDQ=this.value;render()"><span class="small muted">${DB.audit.length} registros · mostrando ${list.length}</span></div>
   ${tbl(['Fecha y hora', 'Usuario', 'Acción', 'Detalle'], list.map(x => `<tr><td class="nowrap small">${fdt(x.t)}</td><td>${esc(x.u)}</td><td>${esc(x.a)}</td><td class="small">${esc(x.d || '')}</td></tr>`))}</div>`;
 };
+AJ.seguridad = () => `<div class="card"><h2>🔑 Código de recuperación de contraseña</h2>
+  <p>Si alguien olvida su contraseña, con este código se crea una nueva desde la pantalla de ingreso (“¿Olvidó su contraseña?”). También abre los respaldos en otro equipo. Se imprime una vez y se guarda en <b>sobre cerrado</b> fuera del consultorio.</p>
+  ${REC ? `<div class="alert grn">✓ Código activo desde el ${fdt(REC.t)}${REC.u ? ', generado por ' + esc(REC.u) : ''}.</div>` : `<div class="alert amb">⚠️ Aún no hay código de recuperación. Si la única administradora olvida su contraseña, <b>los datos no se podrán abrir</b>.</div>`}
+  ${isAdmin() ? `<button class="btn ${REC ? '' : 'primary'}" onclick="formRecovery()">${REC ? 'Generar un código nuevo (anula el anterior)' : 'Generar código de recuperación'}</button>` : '<p class="small muted">Solo un administrador puede generarlo.</p>'}
+  <p class="small muted" style="margin-top:10px">Otras formas de recuperar el acceso: una persona administradora puede crear una contraseña nueva para otro usuario (Ajustes → Usuarios). Se recomienda tener <b>dos administradoras</b>.</p></div>
+  <div class="card"><h2>Protecciones activas</h2><ul style="line-height:1.7;margin:0;padding-left:18px">
+   <li>Contraseñas con mínimo 8 caracteres, letras y números.</li>
+   <li>Tras 5 intentos fallidos, el ingreso se bloquea por tiempo creciente (30 s, 1 min, 2 min… hasta 15 min). Los intentos quedan en la bitácora.</li>
+   <li>Al cambiar de app o de pestaña la pantalla se difumina, y al volver se bloquea si pasó el tiempo de inactividad.</li>
+   <li>Cada documento impreso lleva quién lo imprimió y cuándo.</li>
+   <li id="stpers">Comprobando el almacenamiento…</li></ul></div>` + AJ.privacidad();
 AJ.privacidad = () => `<div class="card"><h2>Confidencialidad y cumplimiento</h2>
   <div class="steps" style="gap:10px">
-  ${[['Datos cifrados en el equipo (AES-256) y en los respaldos', 1], ['Usuario y contraseña individuales para cada profesional de salud', USERS.length > 1], ['Bloqueo automático por inactividad (' + (P().autolock || 'desactivado') + ' min)', P().autolock > 0], ['Bitácora de consultas, cambios, impresiones y exportaciones', 1], ['Registros clínicos no se borran: se anulan con motivo y se guarda el historial de cambios', 1], ['Certificado de aptitud para el empleador sin diagnósticos', 1], ['Reportes para Talento Humano solo con datos agregados', 1], ['Respaldo configurado', backupDirSet || !!DB.settings.lastBackup]].map(([t, ok]) => `<div class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : '!'}</span><span>${esc(t)}</span></div>`).join('')}
+  ${[['Datos cifrados en el equipo (AES-256) y en los respaldos', 1], ['Usuario y contraseña individuales para cada profesional de salud', USERS.length > 1], ['Bloqueo automático por inactividad (' + (P().autolock || 'desactivado') + ' min)', P().autolock > 0], ['Bitácora de consultas, cambios, impresiones y exportaciones', 1], ['Registros clínicos no se borran: se anulan con motivo y se guarda el historial de cambios', 1], ['Certificado de aptitud para el empleador sin diagnósticos', 1], ['Reportes para Talento Humano solo con datos agregados', 1], ['Respaldo configurado', backupDirSet || !!DB.settings.lastBackup], ['Código de recuperación de contraseña generado', !!REC], ['Segunda persona administradora', USERS.filter(u => u.role === 'admin').length > 1]].map(([t, ok]) => `<div class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : '!'}</span><span>${esc(t)}</span></div>`).join('')}
   </div></div>
   <div class="card"><h2>Recordatorios normativos</h2><ul style="line-height:1.6;margin:0;padding-left:18px">
    <li><b>LOPDP:</b> los datos de salud son datos sensibles. Informe a los trabajadores sobre el tratamiento de sus datos y obtenga el consentimiento informado en las evaluaciones.</li>
@@ -1309,20 +1492,20 @@ async function saveSettings() {
   $('#instname').textContent = s.institucion; log('Modificó ajustes', JSON.stringify([s.agencias, s.cargos, s.areas]) !== before ? 'incluye listas' : ''); await save(); toast('Ajustes guardados', 'ok'); render();
 }
 function formUser() {
-  modal('Agregar usuario', `<div class="grid"><label class="fld s2"><span>Nombre completo *</span><input id="nu_name" placeholder="Lcda. …"></label><label class="fld s2"><span>Cargo</span><input id="nu_cargo" value="Enfermera"></label><label class="fld s2"><span>Registro profesional</span><input id="nu_reg"></label><label class="fld s2"><span>Rol</span><select id="nu_role"><option value="clinico">Personal de salud</option><option value="admin">Administrador</option></select></label><label class="fld s2"><span>Contraseña inicial (mín. 8) *</span><input type="password" id="nu_pw" autocomplete="new-password"></label><label class="fld s2"><span>Repita la contraseña *</span><input type="password" id="nu_pw2" autocomplete="new-password"></label></div><p class="small muted">Entréguele la contraseña en persona y pídale que la cambie al ingresar (Ajustes → Usuarios → Cambiar mi contraseña). El <b>administrador</b> puede anular registros, gestionar usuarios y ver la bitácora.</p>`,
+  modal('Agregar usuario', `<div class="grid"><label class="fld s2"><span>Nombre completo *</span><input id="nu_name" placeholder="Lcda. …"></label><label class="fld s2"><span>Cargo</span><input id="nu_cargo" value="Enfermera"></label><label class="fld s2"><span>Registro profesional</span><input id="nu_reg"></label><label class="fld s2"><span>Rol</span><select id="nu_role"><option value="clinico">Personal de salud</option><option value="admin">Administrador</option></select></label><label class="fld s2"><span>Contraseña inicial (letras y números, mín. 8) *</span><input type="password" id="nu_pw" autocomplete="new-password"></label><label class="fld s2"><span>Repita la contraseña *</span><input type="password" id="nu_pw2" autocomplete="new-password"></label></div><p class="small muted">Entréguele la contraseña en persona y pídale que la cambie al ingresar (Ajustes → Usuarios → Cambiar mi contraseña). El <b>administrador</b> puede anular registros, gestionar usuarios y ver la bitácora.</p>`,
     `<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="addUser()">Crear usuario</button>`);
 }
 async function addUser() {
   const name = $('#nu_name').value.trim(), pw = $('#nu_pw').value;
   if (!name) return markInvalid('', 'Escriba el nombre.'); if (USERS.some(u => u.name.toLowerCase() === name.toLowerCase())) return toast('Ya existe un usuario con ese nombre.', 'err');
-  if (pw.length < 8) return toast('La contraseña debe tener al menos 8 caracteres.', 'err'); if (pw !== $('#nu_pw2').value) return toast('Las contraseñas no coinciden.', 'err');
+  if (pwBad(pw)) return toast(pwBad(pw), 'err'); if (pw !== $('#nu_pw2').value) return toast('Las contraseñas no coinciden.', 'err');
   const u = Object.assign({ id: uid(), name, role: $('#nu_role').value }, await wrapDEK(DEK, pw)); USERS.push(u);
   DB.settings.perfiles[u.id] = { cargo: $('#nu_cargo').value.trim(), registro: $('#nu_reg').value.trim() };
   log('Creó usuario', name); await save(); closeModal(true); render(); toast('Usuario creado', 'ok');
 }
 async function resetPass(id) {
-  const u = USERS.find(x => x.id === id); const pw = prompt(`Nueva contraseña para ${u.name} (mínimo 8 caracteres):`); if (!pw) return;
-  if (pw.length < 8) return toast('Mínimo 8 caracteres.', 'err');
+  const u = USERS.find(x => x.id === id); const pw = prompt(`Nueva contraseña para ${u.name} (${PWRULE.toLowerCase()}):`); if (!pw) return;
+  if (pwBad(pw)) return toast(pwBad(pw), 'err');
   Object.assign(u, await wrapDEK(DEK, pw)); log('Restableció contraseña', u.name); await save(); toast('Contraseña restablecida', 'ok');
 }
 async function delUser(id) {
@@ -1337,27 +1520,67 @@ function formPassword() {
 async function changePassword() {
   const u = USERS.find(x => x.id === CUR.id); const p1 = $('#pw1').value;
   try { await unwrapDEK(u, $('#pw0').value); } catch (e) { return toast('La contraseña actual no es correcta.', 'err'); }
-  if (p1.length < 8) return toast('La nueva contraseña debe tener al menos 8 caracteres.', 'err');
+  if (pwBad(p1)) return toast(pwBad(p1), 'err');
   if (p1 !== $('#pw2').value) return toast('Las contraseñas nuevas no coinciden.', 'err');
   Object.assign(u, await wrapDEK(DEK, p1)); log('Cambió su contraseña'); await save(); closeModal(true); toast('Contraseña cambiada', 'ok');
 }
-async function manualBackup() { await chain; DB.settings.lastBackup = today(); log('Descargó respaldo'); await save(); download(`respaldo-salud-${today()}.json`, JSON.stringify(LASTBLOB)); toast('Respaldo descargado. Guárdelo en un lugar seguro.', 'ok'); }
+function canShareFiles() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; } }
+async function markBackup(what) { DB.settings.lastBackup = today(); DB.settings.backupSnooze = ''; log(what); await save(); if ($('#main') && ['ajustes', 'panel'].includes(route().view) && !$('#modal').innerHTML) render(); }
+function manualBackup() { if (!LASTBLOB) return; download(`respaldo-salud-${today()}.json`, JSON.stringify(LASTBLOB)); markBackup('Descargó respaldo'); toast('Respaldo descargado. Guárdelo fuera de este equipo.', 'ok'); }
+async function shareBackup() {
+  if (!LASTBLOB) return; const f = new File([JSON.stringify(LASTBLOB)], `respaldo-salud-${today()}.json`, { type: 'application/json' });
+  try { await navigator.share({ files: [f], title: 'Respaldo Salud Ocupacional' }); markBackup('Guardó respaldo (Archivos / compartir)'); toast('Respaldo guardado', 'ok'); }
+  catch (e) { if (e.name !== 'AbortError') toast('No se pudo compartir: ' + e.message, 'err'); }
+}
+function backupDue() { const s = DB.settings; const last = [s.lastBackup, backupDirOK ? s.lastAutoBackup : ''].filter(Boolean).sort().pop(); return !last || diffDays(today(), last) >= (+s.backupFreq || 7); }
+function backupPrompt() {
+  if (!DB || $('#modal').innerHTML || !(DB.workers.some(w => !w.demo) || DB.atenciones.some(a => !a.demo)) || !backupDue() || DB.settings.backupSnooze === today()) return;
+  if (backupDirOK) { autoBackup(true); return; }
+  const f = +DB.settings.backupFreq === 1 ? 'diario' : 'semanal', sh = canShareFiles();
+  modal('Respaldo ' + f, `<p>Es momento del respaldo ${f}. ${DB.settings.lastBackup ? 'El último fue el ' + fd(DB.settings.lastBackup) + '.' : 'Todavía no hay ninguno.'}</p>
+    <p class="small muted">El archivo está cifrado. Guárdelo <b>fuera de este equipo</b>: ${IS_IOS ? 'en Archivos → iCloud Drive, OneDrive o una memoria USB' : 'en OneDrive, una carpeta de red del banco o una memoria USB'}. ${'showDirectoryPicker' in window ? 'Para no tener que hacerlo a mano, configure una carpeta de respaldo automático en Ajustes → Respaldo.' : ''}</p>`,
+    `<button class="btn" onclick="DB.settings.backupSnooze=today();save();closeModal(true)">Hoy no</button>${sh ? `<button class="btn" onclick="closeModal(true);manualBackup()">⬇ Descargar</button><button class="btn primary" onclick="closeModal(true);shareBackup()">📤 Guardar en Archivos / iCloud</button>` : `<button class="btn primary" onclick="closeModal(true);manualBackup()">⬇ Descargar respaldo</button>`}`);
+}
+function formRecovery() {
+  if (!isAdmin()) return toast('Solo un administrador puede generar el código.', 'err');
+  if (REC && !confirm('Ya existe un código de recuperación. Si genera uno nuevo, el anterior deja de servir en este equipo y en los respaldos nuevos. ¿Continuar?')) return;
+  const code = genCode();
+  modal('Código de recuperación', `<p>Con este código se puede <b>crear una contraseña nueva</b> si se olvida la actual y <b>abrir los respaldos</b> en otro equipo.</p><div class="code">${code}</div>
+    <div class="alert amb" style="margin-top:12px">🔒 Imprímalo y guárdelo <b>en sobre cerrado y firmado, fuera del consultorio</b> (por ejemplo, caja fuerte de Gerencia o Talento Humano). Quien tenga el código puede abrir la información médica: <b>no lo guarde en el correo, en fotos ni en este equipo</b>.</div>
+    <label class="chk"><input type="checkbox" id="rc_ok"> Ya lo imprimí o anoté y lo guardaré en un lugar seguro</label>`,
+    `<button class="btn" onclick='printRecovery(${J(code)})'>🖨️ Imprimir hoja</button><button class="btn primary" onclick='saveRecovery(${J(code)})'>Activar código</button>`);
+}
+async function saveRecovery(code) {
+  if (!$('#rc_ok').checked) return toast('Confirme que guardó el código antes de activarlo.', 'err');
+  REC = Object.assign({ t: new Date().toISOString(), u: CUR.name }, await wrapDEK(DEK, normCode(code)));
+  log('Generó código de recuperación'); await save(); closeModal(true); render(); toast('Código de recuperación activado', 'ok');
+}
+function printRecovery(code) {
+  $('#print').innerHTML = `<div class="doc">${docHead('HOJA DE RECUPERACIÓN DE ACCESO')}<p>Sistema de Salud Ocupacional${DB.settings.institucion ? ' – ' + esc(DB.settings.institucion) : ''}.</p>
+    <div style="font:bold 22pt monospace;letter-spacing:3px;text-align:center;border:2px dashed #000;padding:16px;margin:20px 0">${esc(code)}</div>
+    <p><b>Para qué sirve:</b> si se olvida una contraseña, en la pantalla de ingreso toque “¿Olvidó su contraseña?”, escriba este código y cree una contraseña nueva. También permite abrir los archivos de respaldo en otro equipo.</p>
+    <p><b>Custodia:</b> guárdela en sobre cerrado y firmado, en un lugar seguro y distinto del consultorio. Quien tenga este código puede acceder a información médica confidencial (LOPDP). Si se genera un código nuevo, este deja de ser válido.</p>
+    <p class="lbl">Generado por ${esc(CUR.name)} el ${fdt(new Date().toISOString())}.</p>
+    <div class="firmas"><div class="firma"><div>Entrega<br><span class="lbl">${esc(CUR.name)}</span></div></div><div class="firma"><div>Recibe (custodio)<br><span class="lbl">Nombre y cargo</span></div></div></div></div>`;
+  log('Imprimió hoja de recuperación'); setTimeout(() => window.print(), 80);
+}
 function restoreFromFile(fromSetup) {
   pickFile('.json,application/json', async text => {
     let blob; try { blob = JSON.parse(text); if (blob.app !== 'salud-ocupacional') throw 0; } catch (e) { alert('El archivo no es un respaldo válido de este sistema.'); return; }
-    const pw = prompt('Contraseña de un usuario de ese respaldo:'); if (!pw) return;
-    let data, dek = null, users = [], who = null;
+    if (fromSetup) { await kvSet('db', blob); toast('Respaldo cargado. Ingrese con su usuario y contraseña (o con el código de recuperación).', 'ok'); showLogin(blob); return; }
+    const pw = prompt('Para abrir el respaldo escriba la contraseña de un usuario de ese respaldo, o el código de recuperación:'); if (!pw) return;
+    let data, how = '';
     try {
-      if (!blob.v || blob.v === 1) { data = await openLegacy(blob, pw); }
-      else { for (const u of blob.users) { try { dek = await unwrapDEK(u, pw); who = u; break; } catch (e) {} } if (!dek) throw 0; data = await decJSON(dek, blob.iv, blob.data); users = blob.users; }
-    } catch (e) { alert('La contraseña no corresponde a ningún usuario de ese respaldo.'); return; }
-    if (!fromSetup && !confirm(`El respaldo es del ${new Date(blob.fecha).toLocaleString()} y tiene ${data.workers.length} trabajadores y ${data.atenciones.length} atenciones.\n\nSe REEMPLAZARÁN todos los datos actuales de este equipo. ¿Continuar?`)) return;
-    if (fromSetup) {
-      DB = migrate(data);
-      if (dek) { DEK = dek; USERS = users; CUR = { id: who.id, name: who.name, role: who.role }; }
-      else { DEK = await newDEK(); const name = data.settings.medico || 'Médica ocupacional'; const u = Object.assign({ id: uid(), name, role: 'admin' }, await wrapDEK(DEK, pw)); USERS = [u]; DB.settings.perfiles[u.id] = { cargo: 'Médica ocupacional', registro: data.settings.registro || '' }; CUR = { id: u.id, name, role: 'admin' }; }
-      log('Restauró respaldo en equipo nuevo'); await save(); toast('Respaldo restaurado', 'ok'); startApp();
-    } else { const keepAudit = DB.audit; DB = migrate(data); DB.audit = (DB.audit || []).concat(keepAudit.slice(-200)); log('Restauró respaldo', new Date(blob.fecha).toLocaleString()); await save(); toast('Respaldo restaurado', 'ok'); render(); }
+      if (!blob.v || blob.v === 1) { data = await openLegacy(blob, pw); how = 'contraseña'; }
+      else {
+        let dek = null; for (const u of blob.users) { try { dek = await unwrapDEK(u, pw); how = 'contraseña de ' + u.name; break; } catch (e) {} }
+        if (!dek && blob.rec) { try { dek = await unwrapDEK(blob.rec, normCode(pw)); how = 'código de recuperación'; } catch (e) {} }
+        if (!dek) throw 0; data = await decJSON(dek, blob.iv, blob.data);
+      }
+    } catch (e) { alert('Ni la contraseña ni el código corresponden a ese respaldo.'); return; }
+    log('Verificó respaldo', `${new Date(blob.fecha).toLocaleString()} (${how})`); save();
+    if (!confirm(`✓ Respaldo válido (abierto con ${how}).\nFecha: ${new Date(blob.fecha).toLocaleString()}\nContiene ${data.workers.length} trabajadores, ${data.atenciones.length} atenciones y ${data.examenes.length} evaluaciones.\n\n¿REEMPLAZAR los datos actuales de este equipo con este respaldo?\n(Cancelar = solo verificar, no cambia nada)`)) return;
+    const keepAudit = DB.audit; DB = migrate(data); DB.audit = (DB.audit || []).concat(keepAudit.slice(-200)); log('Restauró respaldo', new Date(blob.fecha).toLocaleString()); await save(); toast('Respaldo restaurado', 'ok'); render();
   });
 }
 async function loadDemo() {
@@ -1411,7 +1634,7 @@ function docHead(title, fecha) {
 }
 function firmaHTML(nombre) { const p = perfil(nombre); return `<div class="firma"><div>${esc(nombre || '')}<br><span class="lbl">${esc(p.cargo || '')}${p.registro ? ' · Reg. ' + esc(p.registro) : ''}</span></div></div>`; }
 function patientTable(ced, fecha) { const w = W(ced) || {}; return `<table><tr><td><span class="lbl">Apellidos y nombres</span><br><b>${esc(w.nombre || ced)}</b></td><td><span class="lbl">Cédula</span><br>${esc(ced)}</td><td><span class="lbl">Edad / sexo</span><br>${w.fnac ? age(w.fnac) + ' años' : ''} ${esc(w.sexo || '')}</td><td><span class="lbl">Fecha</span><br>${fd(fecha)}</td></tr><tr><td colspan="2"><span class="lbl">Cargo</span><br>${esc(w.cargo || '')}</td><td colspan="2"><span class="lbl">Agencia / área</span><br>${esc(w.agencia || '')}${w.area ? ' · ' + esc(w.area) : ''}</td></tr></table>`; }
-function doPrint(html, what, ced) { $('#print').innerHTML = `<div class="doc">${html}</div>`; log('Imprimió ' + what, ced ? wname(ced) : '', ced || ''); save(); setTimeout(() => window.print(), 80); }
+function doPrint(html, what, ced) { $('#print').innerHTML = `<div class="doc">${html}<div class="conf" style="border:0">Impreso por ${esc(CUR.name)} el ${fdt(new Date().toISOString())}.</div></div>`; log('Imprimió ' + what, ced ? wname(ced) : '', ced || ''); save(); setTimeout(() => window.print(), 80); }
 const CONF = '<div class="conf">Documento confidencial. Contiene datos de salud protegidos por la Ley Orgánica de Protección de Datos Personales y el secreto profesional médico. Prohibida su difusión.</div>';
 function printReceta(id) {
   const a = DB.atenciones.find(x => x.id === id); if (!a) return; const w = W(a.ced) || {};
