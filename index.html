@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Salud Ocupacional</title>
-<meta name="theme-color" content="#17375e">
+<meta name="theme-color" content="#006450">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,22 +15,22 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--teal:#1f6f78;--teal2:#15545b;--tealbg:#e6f3f4;--dark:#17375e;--bg:#f4f6f8;--line:#dfe3e8;--muted:#667085;--red:#b42318;--redbg:#fde8e7;--amb:#9a5b00;--ambbg:#fff3d6;--grn:#0f6b3a;--grnbg:#dcf5e6;--blu:#1f4e78;--blubg:#e3eefa}
+:root{--teal:#006450;--teal2:#005040;--tealbg:#e8f1ef;--dark:#00372c;--focus:#99c1b9;--hover:#f5f9f8;--gold:#b6852d;--goldbg:#f8f1e4;--bg:#f4f6f8;--line:#dfe3e8;--muted:#667085;--red:#b42318;--redbg:#fde8e7;--amb:#9a5b00;--ambbg:#fff3d6;--grn:#0f6b3a;--grnbg:#dcf5e6;--blu:#1f4e78;--blubg:#e3eefa}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:"Segoe UI",-apple-system,Arial,sans-serif;font-size:14px;color:#1f2937;background:var(--bg)}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--teal);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
 #root{display:flex;height:100vh}
 #side{width:216px;background:var(--dark);color:#fff;display:flex;flex-direction:column;flex-shrink:0}
-#side .brand{padding:18px 16px 14px;font-weight:700;font-size:16px;line-height:1.25;border-bottom:1px solid rgba(255,255,255,.12)}
+#side .brand{padding:18px 16px 14px;font-weight:700;font-size:16px;line-height:1.25;border-bottom:3px solid var(--gold)}
 #side .brand small{display:block;font-weight:400;font-size:11px;opacity:.7;margin-top:3px}
 #side nav{flex:1;padding:8px 0;overflow:auto}
-#side nav a{display:flex;align-items:center;gap:10px;padding:10px 18px;color:#d6e0ee;font-weight:400;border-left:3px solid transparent;text-decoration:none}
+#side nav a{display:flex;align-items:center;gap:10px;padding:10px 18px;color:#d3e4df;font-weight:400;border-left:3px solid transparent;text-decoration:none}
 #side nav a:hover{background:rgba(255,255,255,.06);color:#fff}
-#side nav a.on{background:rgba(255,255,255,.1);color:#fff;border-left-color:#5ec4cd;font-weight:600}
+#side nav a.on{background:rgba(255,255,255,.1);color:#fff;border-left-color:var(--gold);font-weight:600}
 #side nav a .ic{width:18px;text-align:center}
 #side nav a .cnt{margin-left:auto;background:#d92d20;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:700}
-#side .foot{padding:10px 16px;font-size:12px;border-top:1px solid rgba(255,255,255,.12);color:#c9d6e6}
+#side .foot{padding:10px 16px;font-size:12px;border-top:1px solid rgba(255,255,255,.12);color:#c5d8d2}
 #side .foot a{color:#fff;font-weight:400}
 #mainwrap{flex:1;display:flex;flex-direction:column;min-width:0}
 #top{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line)}
@@ -63,14 +65,14 @@ h2{font-size:16px;margin:0 0 10px;color:var(--dark)}
 .btn.ghost{border-color:transparent;background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 input,select,textarea{border:1px solid #cfd5dc;border-radius:7px;padding:7px 9px;background:#fff;width:100%}
-input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid #9fd6db;border-color:var(--teal)}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var(--focus);border-color:var(--teal)}
 input[readonly]{background:#f3f4f6}
 .invalid{border-color:var(--red)!important;background:#fff8f7!important}
 .toolbar input,.toolbar select{width:auto}
 table{width:100%;border-collapse:collapse;background:#fff}
 th{background:#f1f4f7;text-align:left;font-size:12px;color:#475467;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px 10px;border-bottom:1px solid #eef0f3;vertical-align:top}
-tr.click{cursor:pointer}tr.click:hover td{background:#f5fbfb}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}
 tr.void td{opacity:.5;text-decoration:line-through}
 .tblwrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:#fff}
 .b{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;background:#eef0f3;color:#475467;white-space:nowrap}
@@ -131,7 +133,7 @@ tr.void td{opacity:.5;text-decoration:line-through}
 .steps .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
 .steps .done .ck{background:var(--grn);border-color:var(--grn);color:#fff}
 .steps .done span.t{color:var(--muted);text-decoration:line-through}
-.prog{height:6px;background:#e9edf1;border-radius:4px;overflow:hidden;margin:6px 0 12px}.prog i{display:block;height:100%;background:var(--teal)}
+.prog{height:6px;background:#e9edf1;border-radius:4px;overflow:hidden;margin:6px 0 12px}.prog i{display:block;height:100%;background:var(--gold)}
 .bars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
 .bars i{display:block;width:70%;background:var(--teal);border-radius:4px 4px 0 0;min-height:1px}
@@ -139,8 +141,8 @@ tr.void td{opacity:.5;text-decoration:line-through}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 #toast div{background:#1f2937;color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:380px}
 #toast div.err{background:var(--red)}#toast div.ok{background:var(--grn)}
-#auth{position:fixed;inset:0;background:linear-gradient(135deg,#17375e,#1f6f78);display:flex;align-items:center;justify-content:center;z-index:80;overflow:auto;padding:20px}
-#auth .box{background:#fff;border-radius:16px;padding:28px 30px;width:450px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#auth{position:fixed;inset:0;background:linear-gradient(135deg,var(--dark),var(--teal));display:flex;align-items:center;justify-content:center;z-index:80;overflow:auto;padding:20px}
+#auth .box{border-top:5px solid var(--gold);background:#fff;border-radius:16px;padding:28px 30px;width:450px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 #auth h1{text-align:center}#auth .logo{font-size:40px;text-align:center}
 #auth .fld{margin-bottom:10px}
 .ios-tip{background:#fff3d6;border:1px solid #f3dc9f;color:#7a4a00;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.45}
@@ -171,13 +173,13 @@ body.hid #root,body.hid #modal{filter:blur(24px)}
 .doc .conf{font-size:8.5pt;color:#444;border-top:1px solid #aaa;margin-top:18px;padding-top:4px}
 </style>
 </head>
-<body>
+<body spellcheck="false">
 <div id="auth"></div>
 <div id="root" style="display:none">
   <aside id="side">
     <div class="brand">Salud Ocupacional<small id="instname"></small></div>
     <nav id="nav"></nav>
-    <div class="foot"><a href="#" onclick="lockNow();return false" title="Bloquear (cerrar sesión)">🔒<span class="lbl"> Bloquear</span></a><span class="lbl" id="ver"> · v2.1</span></div>
+    <div class="foot"><a href="#" onclick="lockNow();return false" title="Bloquear (cerrar sesión)">🔒<span class="lbl"> Bloquear</span></a><span class="lbl" id="ver"> · v2.2</span></div>
   </aside>
   <div id="mainwrap">
     <div id="top">
@@ -201,7 +203,7 @@ body.hid #root,body.hid #modal{filter:blur(24px)}
    Datos cifrados (AES-GCM 256). Una clave de datos aleatoria, envuelta con la
    contraseña de cada usuario (PBKDF2-SHA256, 250.000 iteraciones).
    ========================================================================= */
-const VERSION = '2.1';
+const VERSION = '2.2';
 
 // ---------- utilidades ----------
 const $ = s => document.querySelector(s);
@@ -233,6 +235,19 @@ function validCedula(c) {
   return (10 - s % 10) % 10 === +c[9];
 }
 const hasAlg = w => w && w.alergias && !/^ningun|^no\b|^niega/i.test(w.alergias.trim());
+
+// ---------- colores institucionales ----------
+const THEME_DEF = { primary: '#006450', accent: '#b6852d' }; // Banco de Loja: Pantone 336C y 125C (manual de marca)
+function mixHex(h, t, f) { const a = parseInt(h.slice(1), 16), b = parseInt(t.slice(1), 16); const c = i => Math.round(((a >> i) & 255) * (1 - f) + ((b >> i) & 255) * f); return '#' + [16, 8, 0].map(i => c(i).toString(16).padStart(2, '0')).join(''); }
+function applyTheme(t) {
+  t = Object.assign({}, THEME_DEF, t || {}); if (!/^#[0-9a-f]{6}$/i.test(t.primary)) t.primary = THEME_DEF.primary; if (!/^#[0-9a-f]{6}$/i.test(t.accent)) t.accent = THEME_DEF.accent;
+  const st = document.documentElement.style, p = t.primary;
+  st.setProperty('--teal', p); st.setProperty('--teal2', mixHex(p, '#000000', .2)); st.setProperty('--tealbg', mixHex(p, '#ffffff', .91)); st.setProperty('--dark', mixHex(p, '#000000', .45));
+  st.setProperty('--focus', mixHex(p, '#ffffff', .6)); st.setProperty('--hover', mixHex(p, '#ffffff', .96)); st.setProperty('--gold', t.accent); st.setProperty('--goldbg', mixHex(t.accent, '#ffffff', .88));
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = p;
+  try { localStorage.setItem('so-theme', JSON.stringify(t)); } catch (e) {}
+}
+try { applyTheme(JSON.parse(localStorage.getItem('so-theme') || 'null')); } catch (e) {}
 
 // ---------- catálogos ----------
 const TIPO_CITA = ['Consulta médica','Control de seguimiento','Evaluación ocupacional','Atención de enfermería','Vacunación','Consejería / psicosocial'];
@@ -274,8 +289,8 @@ function defaultDB() {
       areas: ['Negocios','Operaciones','Crédito','Cobranzas','Talento Humano','Tecnología','Riesgos','Finanzas','Auditoría','Legal','Marketing','Servicios generales','Seguridad física','Gerencia'],
       cargos: ['Cajero/a','Asesor/a de servicios','Asesor/a de crédito','Oficial de cobranzas','Jefe/a de agencia','Supervisor/a operativo','Analista','Asistente administrativo','Gerente / Jefatura','Personal de TI','Agente call center','Guardia de seguridad','Chofer','Conserje / mantenimiento'],
       dx: DX_DEF.slice(),
-      params: { periodico: 365, avisoExamen: 30, avisoVence: 60, pas: 140, pad: 90, imc: 30, sat: 92, autolock: 15, avisoIESS: 10, reintegroDias: 30, retiroDias: 5 },
-      lastBackup: '', lastAutoBackup: '', onbHidden: false, agenciasOK: false, backupFreq: 7, backupSnooze: '', nominaFreq: 15, nominaLast: '' },
+      params: { periodico: 365, avisoExamen: 30, avisoVence: 60, pas: 140, pad: 90, imc: 30, sat: 92, autolock: 10, pwMin: 10, pwDias: 90, avisoIESS: 10, reintegroDias: 30, retiroDias: 5 },
+      theme: null, lastBackup: '', lastAutoBackup: '', onbHidden: false, agenciasOK: false, backupFreq: 7, backupSnooze: '', nominaFreq: 15, nominaLast: '' },
     workers: [], citas: [], atenciones: [], seguimientos: [], examenes: [], ausencias: [], items: [], ingresos: [], accidentes: [], audit: [], draft: null };
 }
 
@@ -284,15 +299,16 @@ const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
-async function deriveKey(pw, salt) {
+const KDF_IT = 600000; // OWASP 2023 para PBKDF2-HMAC-SHA256 (registros antiguos: 250.000)
+async function deriveKey(pw, salt, it = 250000) {
   const k = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256'}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256'}, k, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
 }
 async function encJSON(key, obj) { const iv = rnd(12); const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, te.encode(JSON.stringify(obj))); return { iv: b64(iv), data: b64(ct) }; }
 async function decJSON(key, iv, data) { const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(iv)}, key, unb64(data)); return JSON.parse(td.decode(pt)); }
 async function newDEK() { return crypto.subtle.generateKey({name: 'AES-GCM', length: 256}, true, ['encrypt', 'decrypt']); }
-async function wrapDEK(dek, pw) { const salt = rnd(16); const kek = await deriveKey(pw, salt); const raw = await crypto.subtle.exportKey('raw', dek); const iv = rnd(12); const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, kek, raw); return { salt: b64(salt), kiv: b64(iv), kdata: b64(ct) }; }
-async function unwrapDEK(u, pw) { const kek = await deriveKey(pw, unb64(u.salt)); const raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(u.kiv)}, kek, unb64(u.kdata)); return crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']); }
+async function wrapDEK(dek, pw) { const salt = rnd(16); const kek = await deriveKey(pw, salt, KDF_IT); const raw = await crypto.subtle.exportKey('raw', dek); const iv = rnd(12); const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, kek, raw); return { salt: b64(salt), kiv: b64(iv), kdata: b64(ct), it: KDF_IT }; }
+async function unwrapDEK(u, pw) { const kek = await deriveKey(pw, unb64(u.salt), u.it || 250000); const raw = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(u.kiv)}, kek, unb64(u.kdata)); return crypto.subtle.importKey('raw', raw, {name: 'AES-GCM'}, true, ['encrypt', 'decrypt']); }
 async function openLegacy(blob, pw) { const key = await deriveKey(pw, unb64(blob.salt)); return decJSON(key, blob.iv, blob.data); }
 
 // ---------- almacenamiento ----------
@@ -362,8 +378,24 @@ async function chooseBackupDir() {
 }
 
 // ---------- contraseñas, intentos fallidos y código de recuperación ----------
-const PWRULE = 'Mínimo 8 caracteres, con letras y números.';
-function pwBad(p) { if (!p || p.length < 8) return 'La contraseña debe tener al menos 8 caracteres.'; if (!/[a-zA-ZñÑáéíóúÁÉÍÓÚ]/.test(p) || !/\d/.test(p)) return 'La contraseña debe combinar letras y números.'; return ''; }
+const pwMin = () => Math.max(8, DB ? +DB.settings.params.pwMin || 10 : +localStorage.getItem('so-pwmin') || 10);
+const pwRule = () => `Mínimo ${pwMin()} caracteres, con mayúsculas, minúsculas y números.`;
+function pwBad(p, name) {
+  if (!p || p.length < pwMin()) return `La contraseña debe tener al menos ${pwMin()} caracteres.`;
+  if (!/[a-zñáéíóú]/.test(p) || !/[A-ZÑÁÉÍÓÚ]/.test(p) || !/\d/.test(p)) return 'La contraseña debe combinar mayúsculas, minúsculas y números.';
+  const low = p.toLowerCase(); if ((name || '').toLowerCase().split(/[^a-zñáéíóú]+/).some(t => t.length >= 4 && low.includes(t))) return 'La contraseña no debe contener su nombre.';
+  if (/^(.)\1+$/.test(p) || /(1234|abcd|qwer|clave|password|contrase|banco|loja)/i.test(p)) return 'La contraseña es demasiado fácil de adivinar.';
+  return '';
+}
+async function pwVerifier(pw, salt, it = KDF_IT) { const k = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']); return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, k, 256)); }
+// Cambia la contraseña de un usuario: no permite repetir las últimas 3 (se guarda solo un verificador, no la contraseña)
+async function setUserPw(u, pw, opts = {}) {
+  for (const h of (u.hist || [])) if (await pwVerifier(pw, unb64(h.s), h.it || KDF_IT) === h.h) return 'No puede repetir una de sus últimas 3 contraseñas.';
+  const salt = rnd(16); const h = { s: b64(salt), h: await pwVerifier(pw, salt), it: KDF_IT };
+  Object.assign(u, await wrapDEK(DEK || opts.dek, pw), { pc: new Date().toISOString(), mustChange: !!opts.mustChange, hist: [h].concat(u.hist || []).slice(0, 3) });
+  return '';
+}
+function pwExpired(u) { const d = DB ? +DB.settings.params.pwDias : 90; return !!u.mustChange || (d > 0 && u.pc && diffDays(today(), u.pc.slice(0, 10)) > d); }
 function failState() { try { return JSON.parse(localStorage.getItem('so-fails')) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
 function noteFail() { const f = failState(); f.n++; if (f.n >= 5) f.until = Date.now() + Math.min(900000, 30000 * 2 ** (f.n - 5)); localStorage.setItem('so-fails', JSON.stringify(f)); return f; }
 function lockedMsg() { const f = failState(); return Date.now() < f.until ? `Demasiados intentos fallidos. Por seguridad, espere ${Math.ceil((f.until - Date.now()) / 1000)} segundos.` : ''; }
@@ -406,7 +438,7 @@ async function doLogin() {
       let data; try { data = await openLegacy(blob, pw); } catch (e) { return failPw(); }
       DB = migrate(data); DEK = await newDEK(); REC = null;
       const name = data.settings.medico || 'Médica ocupacional';
-      const u = Object.assign({ id: uid(), name, role: 'admin' }, await wrapDEK(DEK, pw)); USERS = [u];
+      const u = Object.assign({ id: uid(), name, role: 'admin', pc: new Date().toISOString() }, await wrapDEK(DEK, pw)); USERS = [u];
       DB.settings.perfiles[u.id] = { cargo: 'Médica ocupacional', registro: data.settings.registro || '' };
       CUR = { id: u.id, name, role: 'admin' };
       log('Actualización a v2', 'Se creó el usuario ' + name); await save();
@@ -416,12 +448,28 @@ async function doLogin() {
       let dek; try { dek = await unwrapDEK(u, pw); } catch (e) { return failPw(); }
       DEK = dek; USERS = blob.users; REC = blob.rec || null; DB = migrate(await decJSON(dek, blob.iv, blob.data)); LASTBLOB = blob;
       CUR = { id: u.id, name: u.name, role: u.role };
+      if (!u.pc) u.pc = new Date().toISOString();
       log('Inició sesión', prevFails ? `después de ${prevFails} intento(s) fallido(s)` : ''); save();
     }
     localStorage.setItem('so-lastUser', CUR.id); localStorage.removeItem('so-fails');
     await enableBackupPermission().catch(() => {});
+    const me = USERS.find(x => x.id === CUR.id); if (me && pwExpired(me)) return showForceChange(me);
     startApp();
   } catch (e) { console.error(e); fail('No se pudo abrir: ' + e.message); }
+}
+function showForceChange(u) {
+  authBox(`<h1>Cambie su contraseña</h1><p class="sub" style="text-align:center">${u.mustChange ? 'La contraseña fue asignada por una administradora: debe crear una propia.' : `Su contraseña tiene más de ${P().pwDias} días.`}</p>
+    <label class="fld"><span>Nueva contraseña</span><input type="password" id="np1" autocomplete="new-password"></label>
+    <label class="fld"><span>Repítala</span><input type="password" id="np2" autocomplete="new-password" onkeydown="if(event.key==='Enter')doForceChange()"></label>
+    <p class="small muted">${pwRule()} No puede repetir sus últimas 3 contraseñas.</p><div id="autherr" class="alert red" style="display:none"></div>
+    <button class="btn primary" style="width:100%;padding:11px" onclick="doForceChange()">Guardar y entrar</button>`);
+}
+async function doForceChange() {
+  const er = $('#autherr'), fail = m => { er.style.display = 'block'; er.textContent = m; };
+  const u = USERS.find(x => x.id === CUR.id), p1 = $('#np1').value;
+  const bad = pwBad(p1, u.name); if (bad) return fail(bad); if (p1 !== $('#np2').value) return fail('Las contraseñas no coinciden.');
+  const e = await setUserPw(u, p1); if (e) return fail(e);
+  log('Cambió su contraseña', 'cambio obligatorio al ingresar'); await save(); startApp(); toast('Contraseña actualizada', 'ok');
 }
 function showRecover() {
   authBox(`<h1>Recuperar acceso</h1><p class="sub" style="text-align:center">Escriba el código de recuperación que se imprimió y guardó en sobre cerrado.</p>
@@ -444,14 +492,14 @@ async function doRecover() {
     <label class="fld"><span>¿Para qué usuario?</span><select id="lu">${blob.users.map(u => `<option value="${esc(u.id)}" ${u.id === localStorage.getItem('so-lastUser') ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>
     <label class="fld"><span>Nueva contraseña</span><input type="password" id="np1" autocomplete="new-password"></label>
     <label class="fld"><span>Repítala</span><input type="password" id="np2" autocomplete="new-password" onkeydown="if(event.key==='Enter')doRecoverSet()"></label>
-    <p class="small muted">${PWRULE}</p><div id="autherr" class="alert red" style="display:none"></div>
+    <p class="small muted">${pwRule()}</p><div id="autherr" class="alert red" style="display:none"></div>
     <button class="btn primary" style="width:100%;padding:11px" onclick="doRecoverSet()">Guardar y entrar</button>`);
 }
 async function doRecoverSet() {
   const er = $('#autherr'), fail = m => { er.style.display = 'block'; er.textContent = m; };
-  const p1 = $('#np1').value, bad = pwBad(p1); if (bad) return fail(bad); if (p1 !== $('#np2').value) return fail('Las contraseñas no coinciden.');
   const { dek, blob } = RECOV; const u = blob.users.find(x => x.id === $('#lu').value);
-  Object.assign(u, await wrapDEK(dek, p1));
+  const p1 = $('#np1').value, bad = pwBad(p1, u.name); if (bad) return fail(bad); if (p1 !== $('#np2').value) return fail('Las contraseñas no coinciden.');
+  const e = await setUserPw(u, p1, { dek }); if (e) return fail(e);
   DEK = dek; USERS = blob.users; REC = blob.rec; DB = migrate(await decJSON(dek, blob.iv, blob.data)); CUR = { id: u.id, name: u.name, role: u.role };
   localStorage.setItem('so-lastUser', u.id);
   log('Restableció contraseña con el código de recuperación', u.name + (RECOV && RECOV.fails ? ` · ${RECOV.fails} intento(s) fallido(s) antes` : '')); RECOV = null; await save();
@@ -463,7 +511,7 @@ function showSetup() {
     <label class="fld"><span>Nombre de la institución</span><input id="s_inst" placeholder="Ej.: Banco … – Servicio Médico"></label>
     <label class="fld"><span>Su nombre (aparecerá en recetas y certificados)</span><input id="s_med" placeholder="Dra. …"></label>
     <label class="fld"><span>Registro profesional (MSP / SENESCYT)</span><input id="s_reg"></label>
-    <label class="fld"><span>Su contraseña (${PWRULE.toLowerCase()})</span><input type="password" id="s_pw" autocomplete="new-password"></label>
+    <label class="fld"><span>Su contraseña (${pwRule().toLowerCase()})</span><input type="password" id="s_pw" autocomplete="new-password"></label>
     <label class="fld"><span>Repita la contraseña</span><input type="password" id="s_pw2" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSetup()"></label>
     <div class="alert amb">⚠️ Usted será la <b>administradora</b>. Luego podrá crear el usuario de la enfermera. Anote su contraseña: <b>si se pierde y no hay otro usuario administrador, los datos no se pueden recuperar.</b></div>
     <div id="autherr" class="alert red" style="display:none"></div>
@@ -474,11 +522,11 @@ async function doSetup() {
   const pw = $('#s_pw').value, pw2 = $('#s_pw2').value, name = $('#s_med').value.trim(), er = $('#autherr');
   const fail = m => { er.style.display = 'block'; er.textContent = m; };
   if (!name) return fail('Escriba su nombre.');
-  if (pwBad(pw)) return fail(pwBad(pw));
+  if (pwBad(pw, name)) return fail(pwBad(pw, name));
   if (pw !== pw2) return fail('Las contraseñas no coinciden.');
   DB = defaultDB(); DB.settings.institucion = $('#s_inst').value.trim();
   DEK = await newDEK(); REC = null;
-  const u = Object.assign({ id: uid(), name, role: 'admin' }, await wrapDEK(DEK, pw)); USERS = [u];
+  const u = { id: uid(), name, role: 'admin' }; await setUserPw(u, pw); USERS = [u];
   DB.settings.perfiles[u.id] = { cargo: 'Médica ocupacional', registro: $('#s_reg').value.trim() };
   CUR = { id: u.id, name, role: 'admin' }; localStorage.setItem('so-lastUser', u.id);
   log('Creó el sistema'); await save(); startApp(); setTimeout(welcome, 300);
@@ -498,12 +546,12 @@ function migrate(d) {
 async function lockNow(auto) {
   if (DB && ATCTX && $('#modal').innerHTML && MDIRTY) { try { DB.draft = { t: new Date().toISOString(), u: CUR.name, ctx: { id: ATCTX.a.id || '', citaId: ATCTX.cita ? ATCTX.cita.id : '' }, data: readAtForm() }; } catch (e) {} }
   if (DB) { log(auto ? 'Sesión bloqueada por inactividad' : 'Cerró sesión'); await save(); }
-  await chain; DEK = null; DB = null; CUR = null; LASTBLOB = null; REC = null; MDIRTY = false; ATCTX = null; $('#modal').innerHTML = ''; $('#main').innerHTML = '';
+  await chain; DEK = null; DB = null; CUR = null; LASTBLOB = null; REC = null; MDIRTY = false; ATCTX = null; $('#modal').innerHTML = ''; $('#main').innerHTML = ''; $('#toast').innerHTML = ''; $('#print').innerHTML = '';
   boot();
 }
 let lastAct = Date.now();
 ['mousemove','keydown','click','scroll','touchstart'].forEach(e => addEventListener(e, () => lastAct = Date.now(), {passive: true, capture: true}));
-const idleTooLong = () => DEK && DB && DB.settings.params.autolock > 0 && Date.now() - lastAct > DB.settings.params.autolock * 60000;
+const idleTooLong = () => DEK && DB && Date.now() - lastAct > Math.min(15, Math.max(1, +DB.settings.params.autolock || 10)) * 60000;
 setInterval(() => { if (idleTooLong()) lockNow(true); }, 20000);
 // Al cambiar de app o de pestaña se difumina la pantalla (la vista previa del iPad no muestra datos de pacientes)
 document.addEventListener('visibilitychange', () => { document.body.classList.toggle('hid', document.hidden); if (!document.hidden && idleTooLong()) lockNow(true); });
@@ -511,6 +559,7 @@ addEventListener('pagehide', () => document.body.classList.add('hid'));
 addEventListener('pageshow', () => document.body.classList.remove('hid'));
 
 function startApp() {
+  applyTheme(DB.settings.theme);
   $('#auth').style.display = 'none'; $('#root').style.display = 'flex';
   $('#instname').textContent = DB.settings.institucion || '';
   $('#who').innerHTML = `<b>${esc(CUR.name)}</b><br>${esc(longDate(today()))}`;
@@ -610,6 +659,7 @@ function modal(title, body, foot, cls = '', nav = '') {
   MDIRTY = false;
   $('#modal').innerHTML = `<div class="mbg" onmousedown="if(event.target===this)closeModal()"><div class="mbox ${cls}"><div class="mhead"><h3>${esc(title)}</h3><button class="x" onclick="closeModal()" title="Cerrar">×</button></div>${nav ? `<div class="mnav">${nav}</div>` : ''}<div class="mbody">${body}</div><div class="mfoot">${foot}</div></div></div>`;
   const mb = document.querySelector('#modal .mbody');
+  mb.querySelectorAll('input:not([type=password]),textarea').forEach(e => { if (!e.getAttribute('autocomplete')) e.setAttribute('autocomplete', 'off'); });
   mb.addEventListener('input', () => MDIRTY = true); mb.addEventListener('change', () => MDIRTY = true);
   if (!('ontouchstart' in window)) { const f = document.querySelector('#modal .mbody input:not([readonly]):not([type=checkbox]),#modal .mbody select,#modal .mbody textarea'); if (f) setTimeout(() => f.focus(), 30); }
 }
@@ -1396,11 +1446,13 @@ VIEWS.reportes = () => {
   <div class="row"><div class="col"><div class="card"><h2>Por tipo de atención</h2>${tb(cnt(ats, a => a.tipo), 'Tipo')}</div><div class="card"><h2>Por agencia</h2>${tb(cnt(ats, a => (W(a.ced) || {}).agencia), 'Agencia')}</div><div class="card"><h2>Por cargo</h2>${tb(cnt(ats, a => (W(a.ced) || {}).cargo), 'Cargo')}</div></div>
    <div class="col"><div class="card"><h2>10 diagnósticos más frecuentes</h2>${tb(cnt(ats.filter(a => a.dx), a => a.dx).slice(0, 10), 'Diagnóstico')}</div><div class="card"><h2>Aptitud en evaluaciones del mes</h2>${tb(cnt(exs, e => e.aptitud), 'Aptitud')}</div><div class="card"><h2>Casos en vigilancia (abiertos)</h2>${tb(cnt(DB.seguimientos.filter(s => s.estado === 'Abierto'), s => s.tipo), 'Tipo de caso')}</div><div class="card"><h2>Días de reposo por origen</h2>${tbl(['Origen', 'Días'], Object.entries(aus.reduce((m, a) => (m[a.origen] = (m[a.origen] || 0) + diffDays(a.fin, a.inicio) + 1, m), {})).map(([a, b]) => `<tr><td>${esc(a)}</td><td><b>${b}</b></td></tr>`))}</div></div></div>
   <div class="card"><h2>Atenciones por mes · ${y}</h2><div class="bars">${byM.map((v, i) => `<div><b>${v || ''}</b><i style="height:${v / mx * 110}px"></i>${MESES[i].slice(0, 3)}</div>`).join('')}</div></div>
-  <div class="card"><h2>Exportar a Excel (CSV)</h2><div class="alert amb">🔒 Estos archivos contienen <b>datos de salud identificables</b> (datos sensibles, LOPDP). Úselos solo dentro del servicio médico. Cada exportación queda registrada en la bitácora.</div>
+  <div class="card"><h2>Exportar a Excel (CSV)</h2><div class="alert amb">🔒 Estos archivos contienen <b>datos de salud identificables</b> (datos sensibles, LOPDP) y <b>salen del cifrado</b>. Solo un administrador puede exportar, debe indicar el motivo y queda en la bitácora. Guárdelos solo en carpetas del servicio médico y bórrelos al terminar.</div>
    <div class="toolbar">${[['trabajadores', 'Trabajadores'], ['atenciones', 'Atenciones'], ['recetas', 'Medicamentos entregados'], ['citas', 'Citas'], ['seguimientos', 'Seguimientos'], ['examenes', 'Evaluaciones'], ['ausencias', 'Certificados / reposo'], ['accidentes', 'Accidentes / EP'], ['botiquin', 'Botiquín']].map(([k, l]) => `<button class="btn" onclick="exportCSV('${k}')">⬇ ${l}</button>`).join('')}</div></div>`;
 };
 function exportCSV(kind) {
-  if (!confirm('El archivo contiene datos confidenciales de salud. ¿Exportar?')) return;
+  if (!isAdmin()) return toast('Por seguridad, solo un usuario administrador puede exportar datos.', 'err');
+  const motivo = (prompt('El archivo contendrá datos confidenciales de salud y quedará fuera del cifrado.\n\nEscriba el motivo de la exportación (queda en la bitácora):') || '').trim();
+  if (!motivo) return;
   const wn = c => wname(c), ag = c => (W(c) || {}).agencia || '';
   const defs = {
     trabajadores: [DB.workers, ['Cédula', 'Nombre', 'Sexo', 'Fecha nacimiento', 'Edad', 'Cargo', 'Área', 'Agencia', 'Fecha ingreso', 'Fecha salida', 'Sangre', 'Alergias', 'Antecedentes', 'Discapacidad', '% discapacidad', 'Teléfono', 'Contacto emergencia', 'Estado'], w => [w.ced, w.nombre, w.sexo, fd(w.fnac), age(w.fnac), w.cargo, w.area, w.agencia, fd(w.fingreso), fd(w.fechaSalida), w.sangre, w.alergias, w.antecedentes, w.discapacidad, w.discPct, w.telefono, w.contacto, w.estado]],
@@ -1416,7 +1468,7 @@ function exportCSV(kind) {
   const [rows, head, fn] = defs[kind];
   const q = v => { v = v == null ? '' : String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const csv = '﻿' + [head, ...rows.map(fn)].map(r => r.map(q).join(';')).join('\r\n');
-  log('Exportó CSV', kind + ` (${rows.length} filas)`); save();
+  log('Exportó CSV', kind + ` (${rows.length} filas) · motivo: ${motivo}`); save();
   download(`${kind}-${today()}.csv`, csv, 'text/csv;charset=utf-8'); toast('Archivo descargado', 'ok');
 }
 
@@ -1437,8 +1489,12 @@ AJ.general = () => {
    <label class="fld s2"><span>Su cargo (para firmas)</span><input id="c_cargo" value="${esc(me.cargo || '')}"></label><label class="fld s2"><span>Su registro profesional (MSP / SENESCYT)</span><input id="c_registro" value="${esc(me.registro || '')}"></label></div></div>
   <div class="card"><h2>Listas</h2><div class="grid">${lf('agencias', 'Agencias / sedes')}${lf('cargos', 'Cargos')}${lf('areas', 'Áreas')}${lf('dx', 'Diagnósticos frecuentes (CIE-10)')}</div></div>
   <div class="card"><h2>Plazos y alertas</h2><div class="grid">${pf('periodico', 'Días entre evaluaciones periódicas', 'Supuesto: anual (365). Ajuste según el profesiograma y criterio médico.')}${pf('avisoExamen', 'Avisar evaluación (días antes)')}${pf('reintegroDias', 'Reposo (días) que activa evaluación de reintegro', 'Supuesto ajustable.')}${pf('retiroDias', 'Días para la evaluación de retiro', 'Instructivo MSP 2019: dentro de 5 días posteriores a la salida.')}
-   ${pf('avisoIESS', 'Plazo del aviso de accidente al IESS (días)', 'C.D. 513: 10 días.')}${pf('avisoVence', 'Avisar vencimiento de medicamento (días antes)')}${pf('autolock', 'Bloqueo automático (minutos sin uso)', '0 = nunca. Recomendado: 15.')}<span></span>
+   ${pf('avisoIESS', 'Plazo del aviso de accidente al IESS (días)', 'C.D. 513: 10 días.')}${pf('avisoVence', 'Avisar vencimiento de medicamento (días antes)')}${pf('autolock', 'Bloqueo automático (minutos sin uso)', 'Entre 1 y 15 minutos.')}${pf('pwMin', 'Largo mínimo de contraseña', 'Entre 8 y 20. Recomendado: 10 o más.')}${pf('pwDias', 'Cambio obligatorio de contraseña (días)', 'Entre 30 y 180. Habitual en banca: 90.')}<span></span>
    ${pf('pas', 'Alerta PA sistólica ≥', 'mmHg')}${pf('pad', 'Alerta PA diastólica ≥', 'mmHg')}${pf('imc', 'Alerta IMC ≥', 'OMS: obesidad ≥ 30')}${pf('sat', 'Alerta SatO2 <', '%')}</div></div>
+  <div class="card"><h2>Colores institucionales</h2><p class="small muted">Por defecto: verde Pantone 336C (#006450) y dorado Pantone 125C (#B6852D) del manual de marca del banco. Si Marketing tiene otros valores oficiales, cámbielos aquí.</p>
+   <div class="toolbar"><label class="small">Color principal <input type="color" id="t_primary" value="${esc((s.theme || THEME_DEF).primary)}" style="width:60px;height:36px;padding:2px" oninput="applyTheme({primary:this.value,accent:$('#t_accent').value})"></label>
+   <label class="small">Color de acento <input type="color" id="t_accent" value="${esc((s.theme || THEME_DEF).accent)}" style="width:60px;height:36px;padding:2px" oninput="applyTheme({primary:$('#t_primary').value,accent:this.value})"></label>
+   <button class="btn sm" onclick="$('#t_primary').value=THEME_DEF.primary;$('#t_accent').value=THEME_DEF.accent;applyTheme(THEME_DEF)">Restaurar colores del banco</button></div></div>
   <div class="toolbar"><button class="btn primary" onclick="saveSettings()">Guardar ajustes</button></div>
   <div class="card"><h2>Datos de demostración</h2><p class="small muted">Para practicar. Llevan la marca [DEMO] y se borran sin tocar los datos reales.</p><div class="toolbar"><button class="btn" onclick="loadDemo()">Cargar demostración</button><button class="btn danger" onclick="clearDemo()">Borrar demostración</button></div></div>`;
 };
@@ -1457,7 +1513,7 @@ AJ.bitacora = () => {
   if (!isAdmin()) return `<div class="card"><p class="muted">Solo un administrador puede ver la bitácora.</p></div>`;
   const q = AUDQ.toLowerCase(); const list = DB.audit.slice().reverse().filter(x => !q || (x.u + ' ' + x.a + ' ' + x.d + ' ' + x.c).toLowerCase().includes(q)).slice(0, 500);
   return `<div class="card"><h2>Bitácora de accesos y cambios</h2><p class="small muted">Registro de quién consultó, creó, modificó, anuló, imprimió o exportó información (trazabilidad). No se puede editar.</p>
-  <div class="toolbar"><input placeholder="Filtrar por usuario, acción o trabajador" value="${esc(AUDQ)}" style="width:320px" onchange="AUDQ=this.value;render()"><span class="small muted">${DB.audit.length} registros · mostrando ${list.length}</span></div>
+  <div class="toolbar"><input placeholder="Filtrar por usuario, acción o trabajador" value="${esc(AUDQ)}" style="width:320px" onchange="AUDQ=this.value;render()"><span class="small muted">${DB.audit.length} registros · mostrando ${list.length}</span><span class="sp"></span><button class="btn" onclick="exportAudit()">⬇ Exportar bitácora (CSV)</button></div>
   ${tbl(['Fecha y hora', 'Usuario', 'Acción', 'Detalle'], list.map(x => `<tr><td class="nowrap small">${fdt(x.t)}</td><td>${esc(x.u)}</td><td>${esc(x.a)}</td><td class="small">${esc(x.d || '')}</td></tr>`))}</div>`;
 };
 AJ.seguridad = () => `<div class="card"><h2>🔑 Código de recuperación de contraseña</h2>
@@ -1466,14 +1522,14 @@ AJ.seguridad = () => `<div class="card"><h2>🔑 Código de recuperación de con
   ${isAdmin() ? `<button class="btn ${REC ? '' : 'primary'}" onclick="formRecovery()">${REC ? 'Generar un código nuevo (anula el anterior)' : 'Generar código de recuperación'}</button>` : '<p class="small muted">Solo un administrador puede generarlo.</p>'}
   <p class="small muted" style="margin-top:10px">Otras formas de recuperar el acceso: una persona administradora puede crear una contraseña nueva para otro usuario (Ajustes → Usuarios). Se recomienda tener <b>dos administradoras</b>.</p></div>
   <div class="card"><h2>Protecciones activas</h2><ul style="line-height:1.7;margin:0;padding-left:18px">
-   <li>Contraseñas con mínimo 8 caracteres, letras y números.</li>
+   <li>Contraseñas de ${P().pwMin}+ caracteres con mayúsculas, minúsculas y números; cambio obligatorio cada ${P().pwDias} días; no se repiten las últimas 3; quien recibe una contraseña asignada debe cambiarla al ingresar.</li><li>Sin conexión a internet: la app tiene prohibido por diseño (política CSP) enviar datos a cualquier servidor. Traducción automática y corrector en la nube desactivados.</li><li>Exportaciones a Excel solo para administradores, con motivo registrado.</li>
    <li>Tras 5 intentos fallidos, el ingreso se bloquea por tiempo creciente (30 s, 1 min, 2 min… hasta 15 min). Los intentos quedan en la bitácora.</li>
    <li>Al cambiar de app o de pestaña la pantalla se difumina, y al volver se bloquea si pasó el tiempo de inactividad.</li>
    <li>Cada documento impreso lleva quién lo imprimió y cuándo.</li>
    <li id="stpers">Comprobando el almacenamiento…</li></ul></div>` + AJ.privacidad();
 AJ.privacidad = () => `<div class="card"><h2>Confidencialidad y cumplimiento</h2>
   <div class="steps" style="gap:10px">
-  ${[['Datos cifrados en el equipo (AES-256) y en los respaldos', 1], ['Usuario y contraseña individuales para cada profesional de salud', USERS.length > 1], ['Bloqueo automático por inactividad (' + (P().autolock || 'desactivado') + ' min)', P().autolock > 0], ['Bitácora de consultas, cambios, impresiones y exportaciones', 1], ['Registros clínicos no se borran: se anulan con motivo y se guarda el historial de cambios', 1], ['Certificado de aptitud para el empleador sin diagnósticos', 1], ['Reportes para Talento Humano solo con datos agregados', 1], ['Respaldo configurado', backupDirSet || !!DB.settings.lastBackup], ['Código de recuperación de contraseña generado', !!REC], ['Segunda persona administradora', USERS.filter(u => u.role === 'admin').length > 1]].map(([t, ok]) => `<div class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : '!'}</span><span>${esc(t)}</span></div>`).join('')}
+  ${[['Datos cifrados en el equipo (AES-256) y en los respaldos', 1], ['Usuario y contraseña individuales para cada profesional de salud', USERS.length > 1], ['Bloqueo automático por inactividad (' + P().autolock + ' min)', 1], ['Contraseñas de ' + P().pwMin + '+ caracteres, con cambio cada ' + P().pwDias + ' días y sin repetir las últimas 3', 1], ['Bitácora de consultas, cambios, impresiones y exportaciones', 1], ['Registros clínicos no se borran: se anulan con motivo y se guarda el historial de cambios', 1], ['Certificado de aptitud para el empleador sin diagnósticos', 1], ['Reportes para Talento Humano solo con datos agregados', 1], ['Respaldo configurado', backupDirSet || !!DB.settings.lastBackup], ['Código de recuperación de contraseña generado', !!REC], ['Segunda persona administradora', USERS.filter(u => u.role === 'admin').length > 1]].map(([t, ok]) => `<div class="${ok ? 'done' : ''}"><span class="ck">${ok ? '✓' : '!'}</span><span>${esc(t)}</span></div>`).join('')}
   </div></div>
   <div class="card"><h2>Recordatorios normativos</h2><ul style="line-height:1.6;margin:0;padding-left:18px">
    <li><b>LOPDP:</b> los datos de salud son datos sensibles. Informe a los trabajadores sobre el tratamiento de sus datos y obtenga el consentimiento informado en las evaluaciones.</li>
@@ -1482,6 +1538,12 @@ AJ.privacidad = () => `<div class="card"><h2>Confidencialidad y cumplimiento</h2
    <li><b>C.D. 513 (IESS):</b> aviso de accidente de trabajo dentro de 10 días desde el accidente.</li>
    <li><b>Decreto Ejecutivo 255 / MDT-2024-196:</b> vigilancia de la salud con evaluaciones pre-ocupacionales, periódicas, de reintegro y de retiro.</li></ul>
    <p class="small muted">Esta lista es una guía práctica, no asesoría legal. Confirme los detalles con el área legal o de SST del banco.</p></div>`;
+function exportAudit() {
+  if (!isAdmin()) return;
+  const q = v => { v = v == null ? '' : String(v); return /[";\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '\uFEFF' + [['Fecha y hora', 'Usuario', 'Acción', 'Detalle', 'Cédula']].concat(DB.audit.map(x => [fdt(x.t), x.u, x.a, x.d, x.c])).map(r => r.map(q).join(';')).join('\r\n');
+  log('Exportó bitácora', DB.audit.length + ' registros'); save(); download(`bitacora-salud-${today()}.csv`, csv, 'text/csv;charset=utf-8'); toast('Bitácora exportada', 'ok');
+}
 async function saveSettings() {
   const s = DB.settings; ['institucion', 'ciudad'].forEach(k => s[k] = $('#c_' + k).value.trim());
   s.perfiles[CUR.id] = Object.assign({}, s.perfiles[CUR.id], { cargo: $('#c_cargo').value.trim(), registro: $('#c_registro').value.trim() });
@@ -1489,24 +1551,27 @@ async function saveSettings() {
   ['agencias', 'cargos', 'areas', 'dx'].forEach(k => s[k] = [...new Set($('#l_' + k).value.split('\n').map(x => x.trim()).filter(Boolean))]);
   s.agenciasOK = true;
   Object.keys(s.params).forEach(k => { const v = $('#p_' + k); if (v && v.value !== '') s.params[k] = +v.value; });
+  const clamp = (k, a, b) => { s.params[k] = Math.min(b, Math.max(a, +s.params[k] || a)); }; clamp('autolock', 1, 15); clamp('pwMin', 8, 20); clamp('pwDias', 30, 180);
+  localStorage.setItem('so-pwmin', s.params.pwMin);
+  const tp = $('#t_primary'), ta = $('#t_accent'); if (tp) { s.theme = { primary: tp.value, accent: ta.value }; applyTheme(s.theme); }
   $('#instname').textContent = s.institucion; log('Modificó ajustes', JSON.stringify([s.agencias, s.cargos, s.areas]) !== before ? 'incluye listas' : ''); await save(); toast('Ajustes guardados', 'ok'); render();
 }
 function formUser() {
-  modal('Agregar usuario', `<div class="grid"><label class="fld s2"><span>Nombre completo *</span><input id="nu_name" placeholder="Lcda. …"></label><label class="fld s2"><span>Cargo</span><input id="nu_cargo" value="Enfermera"></label><label class="fld s2"><span>Registro profesional</span><input id="nu_reg"></label><label class="fld s2"><span>Rol</span><select id="nu_role"><option value="clinico">Personal de salud</option><option value="admin">Administrador</option></select></label><label class="fld s2"><span>Contraseña inicial (letras y números, mín. 8) *</span><input type="password" id="nu_pw" autocomplete="new-password"></label><label class="fld s2"><span>Repita la contraseña *</span><input type="password" id="nu_pw2" autocomplete="new-password"></label></div><p class="small muted">Entréguele la contraseña en persona y pídale que la cambie al ingresar (Ajustes → Usuarios → Cambiar mi contraseña). El <b>administrador</b> puede anular registros, gestionar usuarios y ver la bitácora.</p>`,
+  modal('Agregar usuario', `<div class="grid"><label class="fld s2"><span>Nombre completo *</span><input id="nu_name" placeholder="Lcda. …"></label><label class="fld s2"><span>Cargo</span><input id="nu_cargo" value="Enfermera"></label><label class="fld s2"><span>Registro profesional</span><input id="nu_reg"></label><label class="fld s2"><span>Rol</span><select id="nu_role"><option value="clinico">Personal de salud</option><option value="admin">Administrador</option></select></label><label class="fld s2"><span>Contraseña inicial (letras y números, mín. 8) *</span><input type="password" id="nu_pw" autocomplete="new-password"></label><label class="fld s2"><span>Repita la contraseña *</span><input type="password" id="nu_pw2" autocomplete="new-password"></label></div><p class="small muted">Entréguele la contraseña en persona: el sistema le pedirá crear una propia en su primer ingreso. El <b>administrador</b> puede anular registros, gestionar usuarios y ver la bitácora.</p>`,
     `<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="addUser()">Crear usuario</button>`);
 }
 async function addUser() {
   const name = $('#nu_name').value.trim(), pw = $('#nu_pw').value;
   if (!name) return markInvalid('', 'Escriba el nombre.'); if (USERS.some(u => u.name.toLowerCase() === name.toLowerCase())) return toast('Ya existe un usuario con ese nombre.', 'err');
-  if (pwBad(pw)) return toast(pwBad(pw), 'err'); if (pw !== $('#nu_pw2').value) return toast('Las contraseñas no coinciden.', 'err');
-  const u = Object.assign({ id: uid(), name, role: $('#nu_role').value }, await wrapDEK(DEK, pw)); USERS.push(u);
+  if (pwBad(pw, name)) return toast(pwBad(pw, name), 'err'); if (pw !== $('#nu_pw2').value) return toast('Las contraseñas no coinciden.', 'err');
+  const u = { id: uid(), name, role: $('#nu_role').value }; await setUserPw(u, pw, { mustChange: true }); USERS.push(u);
   DB.settings.perfiles[u.id] = { cargo: $('#nu_cargo').value.trim(), registro: $('#nu_reg').value.trim() };
   log('Creó usuario', name); await save(); closeModal(true); render(); toast('Usuario creado', 'ok');
 }
 async function resetPass(id) {
-  const u = USERS.find(x => x.id === id); const pw = prompt(`Nueva contraseña para ${u.name} (${PWRULE.toLowerCase()}):`); if (!pw) return;
-  if (pwBad(pw)) return toast(pwBad(pw), 'err');
-  Object.assign(u, await wrapDEK(DEK, pw)); log('Restableció contraseña', u.name); await save(); toast('Contraseña restablecida', 'ok');
+  const u = USERS.find(x => x.id === id); const pw = prompt(`Nueva contraseña para ${u.name} (${pwRule().toLowerCase()}):`); if (!pw) return;
+  if (pwBad(pw, u.name)) return toast(pwBad(pw, u.name), 'err');
+  const e = await setUserPw(u, pw, { mustChange: true }); if (e) return toast(e, 'err'); log('Restableció contraseña', u.name + ' (deberá cambiarla al ingresar)'); await save(); toast('Contraseña restablecida', 'ok');
 }
 async function delUser(id) {
   const u = USERS.find(x => x.id === id); if (!confirm(`¿Quitar el acceso de ${u.name}? Sus registros se conservan.`)) return;
@@ -1520,9 +1585,9 @@ function formPassword() {
 async function changePassword() {
   const u = USERS.find(x => x.id === CUR.id); const p1 = $('#pw1').value;
   try { await unwrapDEK(u, $('#pw0').value); } catch (e) { return toast('La contraseña actual no es correcta.', 'err'); }
-  if (pwBad(p1)) return toast(pwBad(p1), 'err');
+  if (pwBad(p1, u.name)) return toast(pwBad(p1, u.name), 'err');
   if (p1 !== $('#pw2').value) return toast('Las contraseñas nuevas no coinciden.', 'err');
-  Object.assign(u, await wrapDEK(DEK, p1)); log('Cambió su contraseña'); await save(); closeModal(true); toast('Contraseña cambiada', 'ok');
+  const e = await setUserPw(u, p1); if (e) return toast(e, 'err'); log('Cambió su contraseña'); await save(); closeModal(true); toast('Contraseña cambiada', 'ok');
 }
 function canShareFiles() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; } }
 async function markBackup(what) { DB.settings.lastBackup = today(); DB.settings.backupSnooze = ''; log(what); await save(); if ($('#main') && ['ajustes', 'panel'].includes(route().view) && !$('#modal').innerHTML) render(); }

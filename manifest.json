@@ -6,11 +6,20 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#17375e",
-  "theme_color": "#17375e",
+  "background_color": "#006450",
+  "theme_color": "#006450",
   "lang": "es",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
